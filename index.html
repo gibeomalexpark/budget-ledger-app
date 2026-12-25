@@ -4342,6 +4342,21 @@ button:active, .chip:active, .lchip:active, .krow.tap:active, .wcard:active, .qa
       <button class="btn btn-2" style="margin-top:9px" onclick="applySyncPairing()">Connect with device code</button>
     </details>
   </div></section>
+  <section><div class="h">Optional auto-logging</div><div class="card">
+    <details><summary>iPhone Apple Pay (1-action Shortcut)</summary>
+      <div class="note keep" style="margin-top:4px">Completely optional—manual entry and Gemini import still work as usual. To auto-log Apple Pay taps on iPhone, create one Automation in the <b>Shortcuts</b> app:</div>
+      <div class="note keep" style="margin-top:6px">1. Shortcuts → <b>Automation</b> → <b>+</b> → <b>Transaction</b> → choose your card(s) → <b>Run Immediately</b>.<br>
+      2. Tap <b>New Blank Automation</b> → add <b>URL Encode</b> (for <i>Merchant</i>), then add <b>Open URLs</b>.<br>
+      3. Paste the template below into <b>Open URLs</b> and insert Apple Pay's <i>Amount</i> and <i>URL Encoded Text</i> variables:</div>
+      <button class="btn btn-2" style="margin-top:9px" onclick="copyShortcutUrl()">Copy Shortcut URL template</button>
+      <div class="note keep">Whenever you edit a logged store's category once, Budget Ledger remembers that store automatically next time.</div>
+    </details>
+    <details style="margin-top:12px"><summary>Import bank CSV (.csv)</summary>
+      <div class="note keep" style="margin-top:4px">Upload a CSV export from your Canadian bank (RBC, TD, Scotiabank, BMO, CIBC, Tangerine, Wealthsimple). Duplicates already in your log are skipped automatically.</div>
+      <label for="csvFile">Choose a .csv file</label>
+      <input type="file" id="csvFile" accept=".csv,text/csv" onchange="importBankCsv(this.files[0])">
+    </details>
+  </div></section>
   <section><div class="h">Backup</div><div class="card">
     <button class="btn btn-2" onclick="exportData()">Download backup (.zip)</button>
     <label for="impFile">Restore from a .zip backup</label>
@@ -5026,7 +5041,7 @@ function cashCalendar(){
     const ev=[], onDay=d=>d<t?t:d, first=onDay(r.start);
     const bonus=S.oneoffs.filter(o=>o.dir==='in'&&o.date>=r.start&&o.date<=r.end&&o.date>=t&&!oneoffReceived(o));
     const bonusSum=bonus.reduce((a,o)=>a+ +o.amt,0), pay=r.income-bonusSum;
-    if(pay>0.005) ev.push({d:first,o:0,n:'Stipend',a:pay});
+    if(pay>0.005) ev.push({d:first,o:0,n:S.incomeCats[0]||'Paycheque',a:pay});
     bonus.forEach(o=>ev.push({d:o.date,o:0,n:o.name,a:+o.amt}));
     if(r.spend>0.005) ev.push({d:first,o:1,n:'Spending money for this cheque',a:-r.spend});
     if(r.cardPay>0.005) ev.push({d:first,o:2,n:'Card payment',a:-r.cardPay});
@@ -6599,7 +6614,7 @@ function renderAll(){
   document.getElementById('planCard').innerHTML=
     rowP('Money coming in',PL.income,'stipend and any expected income')
    +rowP('Bills due',-PL.billsDue,'everything scheduled in this period')
-   +rowP('Yours to spend',-PL.allowance,'food, vape, buffer')
+   +rowP('Yours to spend',-PL.allowance,'food and personal spending')
    +rowP('Into savings goals',-PL.toGoals, PL.goals.filter(g=>g.share>0).map(g=>g.name).join(', ')||'nothing outstanding')
    +rowP('Credit-card minimum',-PL.cardMin, PL.cardDueDate
        ? `${(+S.card.minPct||0)}% of the balance · due ${fmtLong(PL.cardDueDate)}`
@@ -6790,153 +6805,6 @@ function buildVerdict(before,after){
   return {level,label,issues,critical,optimize};
 }
 
-/* ================= budget chatbot + 1-tap Copy for Gemini App ================= */
-let chatMessages=[], chatOpen=false;
-function toggleChat(){
-  chatOpen=!chatOpen;
-  chatOpen?openSheet('chatOverlay'):closeSheet('chatOverlay');
-  if(chatOpen&&chatMessages.length===0){
-    pushChatBot(['Hi! Built-in answers work 100% offline using your live numbers (try \u201cBuild a question\u201d below). For open-ended advice or reading receipts, tap \u201cCopy for Gemini App\u201d above and paste into your Gemini app.']);
-  }
-  renderChat();
-  if(chatOpen){ const inp=document.getElementById('chatInput'); if(inp) setTimeout(()=>inp.focus(),200); }
-}
-function pushChatBot(lines){ chatMessages.push({role:'bot',lines:Array.isArray(lines)?lines:[lines]}); }
-function pushChatUser(text){ chatMessages.push({role:'user',lines:[text]}); }
-function askChip(q){ document.getElementById('chatInput').value=q; sendChatMessage(); }
-let chatTemplatesOpen=false;
-function toggleChatTemplates(){
-  chatTemplatesOpen=!chatTemplatesOpen;
-  const wrap=document.getElementById('chatTemplWrap'), btn=document.getElementById('chatTemplBtn');
-  wrap.classList.toggle('show',chatTemplatesOpen);
-  btn.textContent=chatTemplatesOpen?'Hide question builder \u25b4':'Build a question \u25be';
-  if(chatTemplatesOpen) renderChatBuilders();
-}
-function renderChatBuilders(){
-  const wrap=document.getElementById('chatBuilders');
-  if(!wrap) return;
-  const itemOpts=[];
-  S.recurring.forEach(r=>itemOpts.push({v:'bill:'+r.id,label:r.name+', bill, '+money(r.amt)+'/mo'}));
-  S.oneoffs.forEach(o=>itemOpts.push({v:'oneoff:'+o.id,label:o.name+', one-off, '+money(o.amt)}));
-  S.envelopes.forEach(e=>itemOpts.push({v:'env:'+e.id,label:e.name+', envelope'}));
-  itemOpts.push({v:'allowance',label:'My allowance'});
-  itemOpts.push({v:'card',label:'My credit card balance'});
-  const envOpts=S.envelopes.map(e=>({v:e.id,label:e.name}));
-  const remOpts=S.reminders.filter(r=>!r.done).sort((a,b)=>a.date<b.date?-1:1)
-    .map(r=>({v:r.id,label:(r.text.length>42?r.text.slice(0,42)+'\u2026':r.text)+' · '+fmtShort(r.date)}));
-  const catOpts=categories().map(([c])=>({v:c,label:c}));
-  const periodOpts=periods().filter(p=>p.start<=today()).sort((a,b)=>a.start<b.start?1:-1).map(p=>({v:p.start,label:p.label}));
-  const optHtml=(opts,empty)=>opts.length?opts.map(o=>`<option value="${o.v.replace(/"/g,'&quot;')}">${o.label}</option>`).join(''):`<option value="">${empty}</option>`;
-  wrap.innerHTML=`
-    <div class="chat-builder">
-      <div class="chat-builder-label">What if I\u2026</div>
-      <div class="chat-builder-row">
-        <select id="cbAction" onchange="updateBuilderAmountVisibility()">
-          <option value="raise">raise</option><option value="lower">lower</option>
-          <option value="set">set</option><option value="cancel">cancel</option>
-        </select>
-        <select id="cbItem">${optHtml(itemOpts,'Nothing set up yet')}</select>
-      </div>
-      <div class="chat-builder-row" id="cbAmountWrap">
-        <select id="cbPrep" style="flex:0 0 60px">
-          <option value="by">by</option><option value="to">to</option>
-        </select>
-        <span>$</span><input type="number" id="cbAmount" inputmode="decimal" placeholder="amount">
-      </div>
-      <button class="mini" onclick="askBuilder()">Ask</button>
-    </div>
-    <div class="chat-builder">
-      <div class="chat-builder-label">How is\u2026 doing?</div>
-      <select id="cbEnv">${optHtml(envOpts,'No envelopes yet')}</select>
-      <button class="mini" onclick="askEnvBuilder()">Ask</button>
-    </div>
-    <div class="chat-builder">
-      <div class="chat-builder-label">Tell me about this reminder\u2026</div>
-      <select id="cbRem">${optHtml(remOpts,'No reminders yet')}</select>
-      <button class="mini" onclick="askReminderBuilder()">Ask</button>
-    </div>
-    <div class="chat-builder">
-      <div class="chat-builder-label">How much have I spent on\u2026?</div>
-      <select id="cbCat">${optHtml(catOpts,'No categories yet')}</select>
-      <select id="cbCatPeriod"><option value="auto">This pay period</option>${optHtml(periodOpts,'')}</select>
-      <button class="mini" onclick="askCategoryBuilder()">Ask</button>
-    </div>`;
-  updateBuilderAmountVisibility();
-}
-function updateBuilderAmountVisibility(){
-  const action=document.getElementById('cbAction'), wrap=document.getElementById('cbAmountWrap');
-  if(action&&wrap) wrap.style.display=action.value==='cancel'?'none':'flex';
-}
-function itemRefLabel(v){
-  if(v==='allowance') return 'my allowance';
-  if(v==='card') return 'my card balance';
-  const i=v.indexOf(':'), type=v.slice(0,i), id=v.slice(i+1);
-  if(type==='bill') return (S.recurring.find(x=>x.id===id)||{}).name||'';
-  if(type==='oneoff') return (S.oneoffs.find(x=>x.id===id)||{}).name||'';
-  if(type==='env') return (S.envelopes.find(x=>x.id===id)||{}).name||'';
-  return '';
-}
-function askBuilder(){
-  const action=document.getElementById('cbAction').value;
-  const itemV=document.getElementById('cbItem').value;
-  const name=itemRefLabel(itemV);
-  if(!name) return;
-  let text;
-  if(action==='cancel'){
-    text=`What if I cancel ${name}?`;
-  } else {
-    const prep=document.getElementById('cbPrep').value;
-    const amt=document.getElementById('cbAmount').value;
-    if(!amt){ document.getElementById('cbAmount').focus(); return; }
-    text=`What if I ${action} ${name} ${prep} $${amt}?`;
-  }
-  askChip(text);
-}
-function askEnvBuilder(){
-  const id=document.getElementById('cbEnv').value;
-  const e=S.envelopes.find(x=>x.id===id);
-  if(!e) return;
-  askChip(`How is ${e.name} doing?`);
-}
-function askReminderBuilder(){
-  const id=document.getElementById('cbRem').value;
-  const r=S.reminders.find(x=>x.id===id);
-  if(!r) return;
-  askChip(`Tell me about the reminder: ${r.text}`);
-}
-function askCategoryBuilder(){
-  const cat=document.getElementById('cbCat').value;
-  if(!cat) return;
-  const periodV=document.getElementById('cbCatPeriod').value;
-  if(periodV==='auto'){
-    askChip(`How much have I spent on ${cat}?`);
-  } else {
-    const p=periods().find(x=>x.start===periodV);
-    if(!p) return;
-    askChip(`How much have I spent on ${cat} during ${p.label}?`);
-  }
-}
-function sendChatMessage(){
-  const input=document.getElementById('chatInput');
-  const text=input.value.trim();
-  if(!text) return;
-  pushChatUser(text);
-  input.value='';
-  let answer;
-  try{ answer=answerQuestion(text); }
-  catch(e){ answer=null; }
-  pushChatBot(answer||["I can't answer that phrasing offline. Tap \u201cCopy for Gemini App\u201d above to paste your live budget snapshot + question into Gemini, or use \u201cBuild a question\u201d below."]);
-  renderChat();
-}
-function renderChat(){
-  const wrap=document.getElementById('chatMessages');
-  if(!wrap) return;
-  wrap.innerHTML=chatMessages.map(m=>
-    `<div class="chat-msg ${m.role}">${m.lines.map(esc).join('\n')}</div>`
-  ).join('');
-  wrap.scrollTop=wrap.scrollHeight;
-}
-
 /* ================= 1-tap Copy for Gemini App & JSON import ================= */
 function openGeminiApp(){ window.open('https://gemini.google.com/app','_blank','noopener'); }
 function budgetContext(){
@@ -6972,25 +6840,28 @@ function budgetContext(){
     `Most recent log entries (newest first):\n${recent.join('\n')}`
   ].join('\n')).text;
 }
-const GEMINI_SCHEMA=`When I ask you to log purchases, remove entries, update bank/card balances, change a bill, adjust my allowance, or update settings, ALWAYS include a single \`\`\`json code block at the end of your reply using ONLY the fields that need to change:
+const GEMINI_SCHEMA=`When I ask you to log purchases, remove entries, update bank/card balances, change bills, adjust allowances, edit envelopes/pay settings, or save a weekly review, ALWAYS include a single \`\`\`json code block at the end of your reply using ONLY the fields that need to change:
 \`\`\`json
 {
   "addEntries": [{"date":"YYYY-MM-DD","cat":"Exact Category Name","amt":12.34,"dir":"out","note":"store"}],
   "removeEntries": [{"date":"YYYY-MM-DD","cat":"Exact Category Name","amt":12.34}],
   "balances": {"savings": 100.00, "chequing": 250.00},
   "cardBalance": 1200.00,
+  "pay": {"first":"YYYY-MM-DD","every":14,"amount":1150.00,"allowance":100.00},
   "allowance": {"date":"YYYY-MM-DD", "amount": 100.00},
   "usualAllowance": 100.00,
   "categoryLimits": {"Food / groceries": 80},
+  "envelopes": [{"name":"Emergency fund","target":500.00,"due":"YYYY-MM-DD","funds":""}],
   "oneoffs": [{"name":"Bill name","newDate":"YYYY-MM-DD","newAmt":500.00,"dir":"out"}],
   "recurring": [{"name":"Bill name","amt":50.00,"day":1,"from":"YYYY-MM","to":""}],
   "reminders": [{"date":"YYYY-MM-DD","text":"Reminder text","level":"high"}],
+  "weeklyReview": {"week":"YYYY-MM-DD","how":"...","summary":"...","tip":"..."},
   "rebuildCard": 500
 }
 \`\`\`
 Rules: Use plain numbers (no $ signs) for amt/amount/savings/chequing/cardBalance. Only include fields that are changing.`;
 
-function copyForGemini(mode,userQuestion){
+function copyForGemini(mode,userQuestion,silent){
   let prompt='';
   if(mode==='screenshot'){
     const cats=categories().map(x=>x[0]).join(', ');
@@ -7004,31 +6875,33 @@ ${GEMINI_SCHEMA}
 
 Already in my log (for skipping duplicates only):
 ${scrubText(recent||'none').text}`;
-    copyPlainText(prompt,'Screenshot prompt copied! Open Gemini, attach your screenshot(s), and paste.');
+    copyPlainText(prompt);
+    if(!silent) toastAction('Screenshot prompt copied!','Open Gemini ↗',openGeminiApp);
     return;
   }
   const q=userQuestion?`\n\nMy question:\n${scrubText(userQuestion).text}`:'\n\nMy question: ';
   prompt=`Act as a certified personal financial planner reviewing my live budget in Canadian dollars. Base every recommendation strictly on the real numbers below (plus any screenshots I attach). Give direct, professional-level advice on budget allocation, cash-flow risk, debt payoff, and savings trade-offs—with exact dollar figures, no fluff. Never ask for or repeat card/account numbers.\n\n${GEMINI_SCHEMA}\n\nBudget snapshot:\n${budgetContext()}${q}`;
-  copyPlainText(prompt,'Financial snapshot copied! Paste into Gemini.');
+  copyPlainText(prompt,silent?'':'Financial snapshot copied! Paste into Gemini.');
 }
 function askGeminiDirect(userQuestion){
-  copyForGemini('budget',userQuestion);
-  openGeminiApp();
+  copyForGemini('budget',userQuestion,true);
+  toast('Copied! Opening Gemini…');
+  setTimeout(openGeminiApp,140);
 }
 function openGeminiImport(){
+  const s=document.getElementById('gemLastSummary'); if(s) s.textContent='';
   openSheet('gemImportOverlay');
   setTimeout(()=>{ const b=document.getElementById('homeGemBox'); if(b) b.focus(); },260);
 }
-function toggleChatImport(){
-  const w=document.getElementById('chatImportWrap'); if(!w) return;
-  w.hidden=!w.hidden;
-  if(!w.hidden){ const b=document.getElementById('chatGemBox'); if(b) setTimeout(()=>b.focus(),60); }
-}
-function copyChatForGemini(){
-  const inp=document.getElementById('chatInput');
-  const q=inp?inp.value.trim():'';
-  const lastUser=q||((chatMessages.slice().reverse().find(m=>m.role==='user')||{}).lines||[''])[0];
-  copyForGemini('budget',lastUser);
+async function pasteIntoGeminiBox(boxId){
+  const box=document.getElementById(boxId); if(!box) return;
+  try{
+    if(navigator.clipboard&&navigator.clipboard.readText){
+      const t=await navigator.clipboard.readText();
+      if(t){ box.value=t; toast('Pasted from clipboard'); return; }
+    }
+  }catch(e){}
+  box.focus(); toast('Long-press the box and tap Paste');
 }
 function clCat(name){
   const cats=categories().map(x=>x[0]); const n=String(name||'').trim().toLowerCase();
@@ -7163,316 +7036,54 @@ function importGeminiEntries(boxId,fromChat,fromModal){
     S.reminders.push({id:uid(),date:k.date,text:String(k.text),level:['high','med','good'].includes(k.level)?k.level:'med'}); kN++;
   });
   if(kN) done.push(`${kN} reminder${kN===1?'':'s'}`);
-  /* 10. rebuild card payoff plan */
+  /* 10. envelopes */
+  let eN=0;
+  (Array.isArray(act.envelopes)?act.envelopes:[]).forEach(e=>{
+    if(!e||!e.name) return;
+    const tgt=parseNum(e.target), cur=S.envelopes.find(x=>x.name.toLowerCase()===String(e.name).toLowerCase().trim());
+    if(cur){
+      if(isFinite(tgt)&&tgt>0) cur.target=Math.round(tgt*100)/100;
+      if(DATE_RE.test(e.due||'')) cur.due=e.due;
+      if(e.funds!==undefined) cur.funds=String(e.funds||'');
+      eN++;
+    } else if(isFinite(tgt)&&tgt>0&&DATE_RE.test(e.due||'')){
+      S.envelopes.push({id:uid(),name:String(e.name),target:Math.round(tgt*100)/100,due:e.due,funds:String(e.funds||'')}); eN++;
+    }
+  });
+  if(eN) done.push(`${eN} envelope${eN===1?'':'s'}`);
+  /* 11. pay settings */
+  if(act.pay&&typeof act.pay==='object'){
+    let pc=false;
+    if(DATE_RE.test(act.pay.first||'')){ S.pay.first=act.pay.first; pc=true; }
+    if(+act.pay.every>0){ S.pay.every=parseInt(act.pay.every); pc=true; }
+    const pa=parseNum(act.pay.amount); if(isFinite(pa)&&pa>0){ S.pay.amount=Math.round(pa*100)/100; pc=true; }
+    const pfa=parseNum(act.pay.firstAmount); if(isFinite(pfa)&&pfa>=0){ S.pay.firstAmount=Math.round(pfa*100)/100; pc=true; }
+    const pal=parseNum(act.pay.allowance); if(isFinite(pal)&&pal>=0){ S.pay.allowance=Math.round(pal*100)/100; pc=true; }
+    if(pc) done.push('pay settings');
+  }
+  /* 12. weekly review commentary */
+  if(act.weeklyReview&&typeof act.weeklyReview==='object'){
+    ensureReviews();
+    const R=S.reviews||[], w=act.weeklyReview;
+    const target=(w.week&&R.find(x=>x.a===w.week))||R[R.length-1];
+    if(target&&(w.how||w.summary||w.tip)){
+      target.gemini={how:String(w.how||''),summary:String(w.summary||''),tip:String(w.tip||''),at:Date.now()};
+      done.push('weekly review');
+    }
+  }
+  /* 13. rebuild card payoff plan */
   if(act.rebuildCard!=null&&isFinite(parseNum(act.rebuildCard))){
     buildFastCardPlan(parseNum(act.rebuildCard)); done.push('card plan');
   }
   if(!done.length){ toast('No new changes found in that JSON'); return; }
   box.value='';
+  const sumEl=document.getElementById('gemLastSummary');
+  if(sumEl) sumEl.textContent='Applied: '+done.join(', ');
   if(fromModal) closeSheet('gemImportOverlay');
-  if(fromChat){ const w=document.getElementById('chatImportWrap'); if(w) w.hidden=true; pushChatBot(['Applied from Gemini: '+done.join(', ')+'. All totals, charts, and forecasts updated.']); renderChat(); }
   save(); logFeedback();
   toastAction('Applied: '+done.join(', '),'Undo',()=>{ S=JSON.parse(snap); save(); toast('Gemini updates undone'); });
 }
 
-function findBudgetItem(text){
-  let best=null,bestLen=0;
-  const consider=(type,item,name)=>{ const n=name.toLowerCase();
-    if(n&&text.includes(n)&&n.length>bestLen){ best={type,item}; bestLen=n.length; } };
-  S.envelopes.forEach(e=>consider('envelope',e,e.name));
-  S.recurring.forEach(r=>consider('recurring',r,r.name));
-  S.oneoffs.forEach(o=>consider('oneoff',o,o.name));
-  if(best) return best;
-  if(/\ballowance\b|\bfood\b|\bspending money\b|\bpersonal spending\b/.test(text)) return {type:'allowance',item:null};
-  if(/\bcard\b|\bcredit card\b/.test(text)) return {type:'card',item:null};
-  return null;
-}
-function itemCurrentValue(found){
-  if(found.type==='recurring') return S.recurring.find(x=>x.id===found.item.id).amt;
-  if(found.type==='oneoff') return S.oneoffs.find(x=>x.id===found.item.id).amt;
-  if(found.type==='envelope') return S.envelopes.find(x=>x.id===found.item.id).target;
-  if(found.type==='allowance') return +S.pay.allowance||0;
-  if(found.type==='card') return +S.card.balance||0;
-  return 0;
-}
-function itemLabel(found){
-  if(found.type==='recurring') return '"'+S.recurring.find(x=>x.id===found.item.id).name+'"';
-  if(found.type==='oneoff') return '"'+S.oneoffs.find(x=>x.id===found.item.id).name+'"';
-  if(found.type==='envelope') return '"'+S.envelopes.find(x=>x.id===found.item.id).name+'"\u2019s target';
-  if(found.type==='allowance') return 'your allowance';
-  if(found.type==='card') return 'your card balance';
-  return 'that';
-}
-function verdictConversation(verdict,after){
-  const lines=[];
-  if(verdict.level==='safe'){
-    lines.push(`Looks fine, no shortfalls show up. Unassigned money this period would stay ${money(after.free)}, and the tightest point ahead would be ${after.lowBal!==null?money(after.lowBal):'\u2014'}.`);
-  } else {
-    lines.push(verdict.critical?'That would not be possible with the rest of your setup as it stands:':'Yes, that would cause some shortfalls:');
-    verdict.issues.forEach(i=>lines.push('\u2022 '+i));
-    if(verdict.optimize){
-      if(verdict.optimize.achievable){
-        lines.push(`To prevent it: bring your allowance ${verdict.optimize.scope==='permanent'?'down from now on':'down just for '+verdict.optimize.periodLabel} from ${money(verdict.optimize.currentAllowance)} to ${money(verdict.optimize.requiredAllowance)}.`);
-      } else {
-        lines.push(`Even cutting your allowance to $0 wouldn't fully cover it, you'd still be ${money(verdict.optimize.shortfallBeyondAllowance)} short. That needs a smaller change, more income, or adjusting something else instead.`);
-      }
-    }
-  }
-  return lines;
-}
-function simulateChangeQuestion(itemText,prep,amt,isDecrease){
-  const found=findBudgetItem(itemText);
-  if(!found) return [`I couldn't match "${itemText}" to anything in your setup. Try the exact name from Setup, like "${(S.recurring[0]&&S.recurring[0].name)||'Rent'}" or "${(S.envelopes[0]&&S.envelopes[0].name)||'Tuition savings'}".`];
-  const current=itemCurrentValue(found);
-  let newVal=prep==='by'?(isDecrease?current-amt:current+amt):amt;
-  newVal=Math.max(0,newVal);
-  const before=snapshotMetrics();
-  const realS=S;
-  S=JSON.parse(JSON.stringify(realS));
-  if(found.type==='recurring') S.recurring.find(x=>x.id===found.item.id).amt=newVal;
-  else if(found.type==='oneoff') S.oneoffs.find(x=>x.id===found.item.id).amt=newVal;
-  else if(found.type==='envelope') S.envelopes.find(x=>x.id===found.item.id).target=newVal;
-  else if(found.type==='allowance') S.pay.allowance=newVal;
-  else if(found.type==='card') S.card.balance=newVal;
-  const after=snapshotMetrics();
-  S=realS;
-  const verdict=buildVerdict(before,after);
-  return [`If ${itemLabel(found)} goes from ${money(current)} to ${money(newVal)}:`,...verdictConversation(verdict,after)];
-}
-function simulateNewBillQuestion(monthly,cap){
-  if(!monthly||monthly<=0) return ['I couldn\u2019t quite pick out the monthly amount, try something like "what if I get a new $200/month bill?"'];
-  const before=snapshotMetrics();
-  const realS=S;
-  S=JSON.parse(JSON.stringify(realS));
-  const months=cap?Math.max(1,Math.ceil(cap/monthly)):null;
-  const fromMonth=today().slice(0,7);
-  let toMonth=null;
-  if(months){
-    const d=new Date(fromMonth+'-01T00:00:00');
-    d.setMonth(d.getMonth()+months-1);
-    toMonth=iso(d).slice(0,7);
-  }
-  const entry={id:'sim-'+uid(),name:'New hypothetical bill',amt:monthly,day:1,from:fromMonth};
-  if(toMonth) entry.to=toMonth;
-  S.recurring.push(entry);
-  const after=snapshotMetrics();
-  S=realS;
-  const verdict=buildVerdict(before,after);
-  const intro=months
-    ? `If you take on a new ${money(monthly)}/month bill that runs about ${months} month${months===1?'':'s'} until it totals ${money(cap)} (finishing around ${fmtLong(toMonth+'-01')}):`
-    : `If you take on a new ongoing ${money(monthly)}/month bill:`;
-  return [intro,...verdictConversation(verdict,after)];
-}
-function simulateNewOneOffQuestion(amt){
-  if(!amt||amt<=0) return ['I couldn\u2019t quite pick out the amount, try something like "what if I have a one-time $500 expense?"'];
-  const before=snapshotMetrics();
-  const realS=S;
-  S=JSON.parse(JSON.stringify(realS));
-  S.oneoffs.push({id:'sim-'+uid(),name:'New hypothetical expense',amt,date:today(),dir:'out'});
-  const after=snapshotMetrics();
-  S=realS;
-  const verdict=buildVerdict(before,after);
-  return [`If you have a one-time ${money(amt)} expense today:`,...verdictConversation(verdict,after)];
-}
-function simulateCancelQuestion(itemText){
-  const found=findBudgetItem(itemText);
-  if(!found||found.type==='allowance'||found.type==='card')
-    return [`I couldn't match "${itemText}" to a bill or envelope you could cancel. Try the exact name from Setup.`];
-  const before=snapshotMetrics();
-  const realS=S;
-  S=JSON.parse(JSON.stringify(realS));
-  let label='';
-  if(found.type==='recurring'){ const r=S.recurring.find(x=>x.id===found.item.id); label='"'+r.name+'"'; S.recurring=S.recurring.filter(x=>x.id!==found.item.id); }
-  else if(found.type==='oneoff'){ const o=S.oneoffs.find(x=>x.id===found.item.id); label='"'+o.name+'"'; S.oneoffs=S.oneoffs.filter(x=>x.id!==found.item.id); }
-  else if(found.type==='envelope'){ const e=S.envelopes.find(x=>x.id===found.item.id); label='"'+e.name+'"'; S.envelopes=S.envelopes.filter(x=>x.id!==found.item.id); }
-  const after=snapshotMetrics();
-  S=realS;
-  const verdict=buildVerdict(before,after);
-  return [`If you cancel ${label}:`,...verdictConversation(verdict,after)];
-}
-function simulateIncomeQuestion(prep,amt,isDecrease){
-  const current=+S.pay.amount||0;
-  let newVal=prep==='by'?(isDecrease?current-amt:current+amt):amt;
-  newVal=Math.max(0,newVal);
-  const before=snapshotMetrics();
-  const realS=S;
-  S=JSON.parse(JSON.stringify(realS));
-  S.pay.amount=newVal;
-  const after=snapshotMetrics();
-  S=realS;
-  const verdict=buildVerdict(before,after);
-  return [`If your regular paycheque goes from ${money(current)} to ${money(newVal)} each cheque:`,...verdictConversation(verdict,after)];
-}
-function simulateCompoundQuestion(parts){
-  const founds=parts.map(p=>({...p,found:findBudgetItem(p.itemText)}));
-  const missing=founds.find(f=>!f.found);
-  if(missing) return [`I couldn't match "${missing.itemText}" to anything in your setup, try the exact name from Setup.`];
-  const before=snapshotMetrics();
-  const realS=S;
-  S=JSON.parse(JSON.stringify(realS));
-  const descs=founds.map(f=>{
-    const current=itemCurrentValue(f.found);
-    let newVal=f.prep==='by'?(f.isDecrease?current-f.amt:current+f.amt):f.amt;
-    newVal=Math.max(0,newVal);
-    if(f.found.type==='recurring') S.recurring.find(x=>x.id===f.found.item.id).amt=newVal;
-    else if(f.found.type==='oneoff') S.oneoffs.find(x=>x.id===f.found.item.id).amt=newVal;
-    else if(f.found.type==='envelope') S.envelopes.find(x=>x.id===f.found.item.id).target=newVal;
-    else if(f.found.type==='allowance') S.pay.allowance=newVal;
-    else if(f.found.type==='card') S.card.balance=newVal;
-    return `${itemLabel(f.found)} goes from ${money(current)} to ${money(newVal)}`;
-  });
-  const after=snapshotMetrics();
-  S=realS;
-  const verdict=buildVerdict(before,after);
-  return [`If ${descs.join(', and ')}:`,...verdictConversation(verdict,after)];
-}
-function currentStatusAnswer(){
-  const K=checks(), stop=K.filter(k=>k.l==='stop'), warn=K.filter(k=>k.l==='warn');
-  const F=forecast(), low=F.length?F.reduce((a,b)=>b.free<a.free?b:a,F[0]):null;
-  const lines=[];
-  if(!stop.length&&!warn.length) lines.push("You're in good shape right now, nothing needs action.");
-  else {
-    if(stop.length){ lines.push(`${stop.length} thing${stop.length>1?'s need':' needs'} attention:`); stop.forEach(k=>lines.push('\u2022 '+k.a)); }
-    if(warn.length){ lines.push(`${warn.length} thing${warn.length>1?'s':''} worth watching:`); warn.forEach(k=>lines.push('\u2022 '+k.a)); }
-  }
-  if(low&&low.free<0) lines.push(`The tightest point ahead is ${money(low.free)} around ${fmtLong(low.end)}.`);
-  return lines;
-}
-function optionsAnswer(){
-  const K=checks().filter(k=>k.l!=='safe');
-  if(!K.length) return ['Nothing needs fixing right now, you\u2019re on track.'];
-  const lines=['Here\u2019s what would help, roughly in order:'];
-  K.forEach(k=>lines.push(`\u2022 ${k.q} ${k.a}`));
-  return lines;
-}
-function spendableAnswer(){
-  const c=calc();
-  const lines=[`Right now ${money(c.free)} is not assigned to anything this period (on top of your allowance), about ${money(c.perDay)}/day for the ${c.dLeft} day${c.dLeft===1?'':'s'} left until your next cheque.`];
-  if(c.free>0){
-    const F=forecast();
-    const cpIdx=F.findIndex(r=>r.start===c.p.start);
-    const lookWindow=cpIdx>=0?F.slice(cpIdx+1,cpIdx+5):[];
-    const soonDip=lookWindow.length?lookWindow.reduce((a,b)=>b.free<a.free?b:a,lookWindow[0]):null;
-    if(soonDip&&soonDip.free<-0.005) lines.push(`That's only scoped to this period, though, ${soonDip.label} is projected to run ${money(-soonDip.free)} short, the tightest point in the next few cheques, so spending all of it now could leave you tight well before then.`);
-  }
-  return lines;
-}
-function cardPayoffAnswer(){
-  const bal=+S.card.balance||0;
-  if(bal<=0.01) return ['Your card is already paid off, nothing owing.'];
-  const SCH=cardSchedule(), clearIdx=SCH.findIndex(r=>r.bal<=0.01);
-  if(clearIdx>=0) return [`On the current plan, the card should reach $0 around ${fmtLong(SCH[clearIdx].end)}.`];
-  return ["Even putting everything spare toward it, the card doesn't clear within about a year on the current plan, trimming a bill, adding income, or freeing up a savings goal would speed that up."];
-}
-function envelopeStatusAnswer(e){
-  const bal=envelopeBalance(e);
-  const lines=[`"${e.name}": ${money(bal)} saved of ${money(e.target)}, needed by ${fmtLong(e.due)}.`];
-  if(bal>=e.target-0.005) lines.push('Fully funded, nothing more needed.');
-  else {
-    const cp=currentPeriod();
-    const {plan}=smartSavingsPlan();
-    const P=periods().filter(p=>p.start>=cp.start&&p.start<=e.due);
-    const nextFunded=P.map(p=>({p,amt:(plan[p.start]&&plan[p.start][e.id])||0})).find(x=>x.amt>0.005);
-    if(nextFunded) lines.push(`The next contribution toward it is ${money(nextFunded.amt)}, in ${nextFunded.p.label}.`);
-    const gs=goalShares(cp,true).find(g=>g.name===e.name);
-    if(gs&&gs.chequesLeft>0) lines.push(`Spread evenly across every cheque left, that would average about ${money(gs.perCheque)}, but the real pace varies by cheque based on what else is due and how urgent your other goals are.`);
-  }
-  return lines;
-}
-function reminderLookupAnswer(r){
-  const lines=[`"${r.text}", ${fmtLong(r.date)}${r.done?' (already ticked off'+(r.doneAt?' on '+fmtShort(r.doneAt):'')+')':''}.`];
-  if(!r.done){
-    const n=days(today(),r.date);
-    lines.push(n<0?`That date has passed, ${Math.abs(n)} day${Math.abs(n)===1?'':'s'} ago.`:n===0?'That\u2019s today.':`${n} day${n===1?'':'s'} away.`);
-    lines.push(`Marked as: ${r.level==='high'?'must-do':r.level==='med'?'worth noting':'good news'}.`);
-  }
-  return lines;
-}
-function categorySpendingAnswer(cat,period){
-  const p=period||currentPeriod();
-  const label=period?('during '+p.label):'this period';
-  const inP=e=>e.date>=p.start&&e.date<=p.end;
-  const spentThis=S.log.filter(e=>e.cat===cat&&e.dir==='out'&&inP(e)).reduce((a,e)=>a+ +e.amt,0);
-  const inThis=S.log.filter(e=>e.cat===cat&&e.dir==='in'&&inP(e)).reduce((a,e)=>a+ +e.amt,0);
-  const spentAll=S.log.filter(e=>e.cat===cat&&e.dir==='out').reduce((a,e)=>a+ +e.amt,0);
-  const lines=[`"${cat}" ${label}: ${money(spentThis)} spent${inThis>0.005?', '+money(inThis)+' received':''}.`];
-  lines.push(`All time logged: ${money(spentAll)} spent in this category.`);
-  return lines;
-}
-function parseChangeClause(clause){
-  const m=clause.match(/(?:change|increase|decrease|raise|lower|set|make|cut|drop|reduce|bump up|bump|boost|trim|knock down)\s+(?:my\s+|the\s+)?(.+?)\s+(to|by)\s*\$?\s*([\d,]+(?:\.\d+)?)/);
-  if(!m) return null;
-  const amt=parseFloat(m[3].replace(/,/g,''));
-  if(isNaN(amt)) return null;
-  return {itemText:m[1].trim(),prep:m[2],amt,isDecrease:/\b(decrease|lower|cut|drop|reduce|trim|knock down)\b/.test(clause)};
-}
-function answerQuestion(raw){
-  const t=raw.toLowerCase().trim();
-  const remMatch=raw.match(/tell me about the reminder:\s*(.+)/i);
-  if(remMatch){
-    const remText=remMatch[1].trim();
-    const r=S.reminders.find(x=>x.text.trim()===remText);
-    if(r) return reminderLookupAnswer(r);
-    return ['I couldn\u2019t find that reminder, it may have been changed or removed since.'];
-  }
-  const spendCatMatch=t.match(/how much (?:have i|did i) spen[dt] on\s+(.+?)\??$/);
-  if(spendCatMatch){
-    let clause=spendCatMatch[1].trim();
-    let periodText=null;
-    const duringIdx=clause.indexOf(' during ');
-    if(duringIdx>=0){ periodText=clause.slice(duringIdx+8).trim(); clause=clause.slice(0,duringIdx).trim(); }
-    const catText=clause;
-    const cats=categories().map(([c])=>c);
-    const match=cats.find(c=>c.toLowerCase()===catText)||cats.find(c=>c.toLowerCase().includes(catText))||cats.find(c=>catText.includes(c.toLowerCase()));
-    if(!match) return [`I couldn't find a category matching "${catText}". Try the exact name from Setup or the Log page.`];
-    let period=null;
-    if(periodText){
-      period=periods().find(p=>p.label.toLowerCase()===periodText);
-      if(!period) return [`I couldn't match "${periodText}" to a pay period, try picking one from the builder instead.`];
-    }
-    return categorySpendingAnswer(match,period);
-  }
-  if(/^(what if|if)\s+i\b/.test(t)&&/\band\b/.test(t)){
-    const afterI=t.replace(/^(what if|if)\s+i\s+/,'');
-    const clauses=afterI.split(/\s+and\s+(?:i\s+)?/).map(c=>c.trim()).filter(Boolean);
-    if(clauses.length>=2){
-      const parsed=clauses.map(parseChangeClause);
-      if(parsed.every(Boolean)) return simulateCompoundQuestion(parsed);
-    }
-  }
-  if(/\bnew\b/.test(t)&&/\bbill\b/.test(t)&&/\bmonth/.test(t)){
-    const amtMatch=t.match(/\$\s*([\d,]+(?:\.\d+)?)/);
-    if(amtMatch){
-      const monthly=parseFloat(amtMatch[1].replace(/,/g,''));
-      const capMatch=t.match(/(?:reach(?:es)?|hit|total(?:s|ing)?|up to)\D{0,20}\$?\s*([\d,]+(?:\.\d+)?)/);
-      const cap=capMatch?parseFloat(capMatch[1].replace(/,/g,'')):null;
-      if(!isNaN(monthly)) return simulateNewBillQuestion(monthly,cap);
-    }
-  }
-  if(/\b(one.time|one off|unexpected|single|surprise)\b/.test(t)&&/\b(expense|bill|cost|payment|charge)\b/.test(t)){
-    const amtMatch=t.match(/\$\s*([\d,]+(?:\.\d+)?)/);
-    if(amtMatch) return simulateNewOneOffQuestion(parseFloat(amtMatch[1].replace(/,/g,'')));
-  }
-  const cancelMatch=t.match(/(?:what if|if)\s+i\s+(?:cancel|remove|drop|stop|get rid of|cut out|end)\s+(?:my\s+|the\s+)?(.+)/);
-  if(cancelMatch) return simulateCancelQuestion(cancelMatch[1].trim());
-  const incomeMatch=t.match(/(?:what if|if)\s+my\s+(?:pay|paycheque|paycheck|income|salary)\s+(?:goes?\s+(?:up|down)|increases?|decreases?|changes?|drops?|rises?)\s*(to|by)?\s*\$?\s*([\d,]+(?:\.\d+)?)/);
-  if(incomeMatch){
-    const amt=parseFloat(incomeMatch[2].replace(/,/g,''));
-    if(!isNaN(amt)) return simulateIncomeQuestion(incomeMatch[1]||'to',amt,/\b(down|decreases?|drops?)\b/.test(t));
-  }
-  const singleMatch=t.match(/(?:what if|if)\s+i\s+(.+)/);
-  if(singleMatch){
-    const parsed=parseChangeClause(singleMatch[1]);
-    if(parsed) return simulateChangeQuestion(parsed.itemText,parsed.prep,parsed.amt,parsed.isDecrease);
-  }
-  if(/\b(options?|prevent|fix|avoid)\b/.test(t)||/what should i do/.test(t)||/how (can|do) i (fix|avoid)/.test(t)) return optionsAnswer();
-  if(/\b(shortfalls?|short|run(ning)? out|trouble|behind|on track|problems?)\b/.test(t)||/am i (fine|ok|okay|good)\b/.test(t)||/doing (ok|okay|fine|well)\b/.test(t)) return currentStatusAnswer();
-  if(/how much (can|do) i have/.test(t)||(/\bspend\b/.test(t)&&/\b(today|this period|right now|daily|per day)\b/.test(t))) return spendableAnswer();
-  if(/\bcard\b/.test(t)&&/(pay off|paid off|clear|debt.free|zero)/.test(t)) return cardPayoffAnswer();
-  const found=findBudgetItem(t);
-  if(found&&found.type==='envelope') return envelopeStatusAnswer(found.item);
-  return null;
-}
 
 let pendingChange=null, lastSetupSnapshot=null, lastSetupLabel='';
 function applyDirectly(label,apply,successMsg){
@@ -8158,7 +7769,7 @@ function renderTip(){
 const ICONS={"money": "<path d=\"M216,64H56a8,8,0,0,1,0-16H192a8,8,0,0,0,0-16H56A24,24,0,0,0,32,56V184a24,24,0,0,0,24,24H216a16,16,0,0,0,16-16V80A16,16,0,0,0,216,64Zm-36,80a12,12,0,1,1,12-12A12,12,0,0,1,180,144Z\"/>", "list": "<path d=\"M208,32H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM68,188a12,12,0,1,1,12-12A12,12,0,0,1,68,188Zm0-48a12,12,0,1,1,12-12A12,12,0,0,1,68,140Zm0-48A12,12,0,1,1,80,80,12,12,0,0,1,68,92Zm124,92H104a8,8,0,0,1,0-16h88a8,8,0,0,1,0,16Zm0-48H104a8,8,0,0,1,0-16h88a8,8,0,0,1,0,16Zm0-48H104a8,8,0,0,1,0-16h88a8,8,0,0,1,0,16Z\"/>", "plus": "<path d=\"M128,24A104,104,0,1,0,232,128,104.13,104.13,0,0,0,128,24Zm40,112H136v32a8,8,0,0,1-16,0V136H88a8,8,0,0,1,0-16h32V88a8,8,0,0,1,16,0v32h32a8,8,0,0,1,0,16Z\"/>", "card": "<path d=\"M224,48H32A16,16,0,0,0,16,64V192a16,16,0,0,0,16,16H224a16,16,0,0,0,16-16V64A16,16,0,0,0,224,48ZM136,176H120a8,8,0,0,1,0-16h16a8,8,0,0,1,0,16Zm64,0H168a8,8,0,0,1,0-16h32a8,8,0,0,1,0,16ZM32,88V64H224V88Z\"/>", "chart": "<path d=\"M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40ZM200,192H56a8,8,0,0,1-8-8V72a8,8,0,0,1,16,0v76.69l34.34-34.35a8,8,0,0,1,11.32,0L128,132.69,172.69,88H144a8,8,0,0,1,0-16h48a8,8,0,0,1,8,8v48a8,8,0,0,1-16,0V99.31l-50.34,50.35a8,8,0,0,1-11.32,0L104,131.31l-40,40V176H200a8,8,0,0,1,0,16Z\"/>", "cal": "<path d=\"M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM84,184a12,12,0,1,1,12-12A12,12,0,0,1,84,184Zm44,0a12,12,0,1,1,12-12A12,12,0,0,1,128,184Zm0-40a12,12,0,1,1,12-12A12,12,0,0,1,128,144Zm44,40a12,12,0,1,1,12-12A12,12,0,0,1,172,184Zm0-40a12,12,0,1,1,12-12A12,12,0,0,1,172,144Zm36-64H48V48H72v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24Z\"/>", "clock": "<path d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm56,112H128a8,8,0,0,1-8-8V72a8,8,0,0,1,16,0v48h48a8,8,0,0,1,0,16Z\"/>", "check": "<path d=\"M225.86,102.82c-3.77-3.94-7.67-8-9.14-11.57-1.36-3.27-1.44-8.69-1.52-13.94-.15-9.76-.31-20.82-8-28.51s-18.75-7.85-28.51-8c-5.25-.08-10.67-.16-13.94-1.52-3.56-1.47-7.63-5.37-11.57-9.14C146.28,23.51,138.44,16,128,16s-18.27,7.51-25.18,14.14c-3.94,3.77-8,7.67-11.57,9.14C88,40.64,82.56,40.72,77.31,40.8c-9.76.15-20.82.31-28.51,8S41,67.55,40.8,77.31c-.08,5.25-.16,10.67-1.52,13.94-1.47,3.56-5.37,7.63-9.14,11.57C23.51,109.72,16,117.56,16,128s7.51,18.27,14.14,25.18c3.77,3.94,7.67,8,9.14,11.57,1.36,3.27,1.44,8.69,1.52,13.94.15,9.76.31,20.82,8,28.51s18.75,7.85,28.51,8c5.25.08,10.67.16,13.94,1.52,3.56,1.47,7.63,5.37,11.57,9.14C109.72,232.49,117.56,240,128,240s18.27-7.51,25.18-14.14c3.94-3.77,8-7.67,11.57-9.14,3.27-1.36,8.69-1.44,13.94-1.52,9.76-.15,20.82-.31,28.51-8s7.85-18.75,8-28.51c.08-5.25.16-10.67,1.52-13.94,1.47-3.56,5.37-7.63,9.14-11.57C232.49,146.28,240,138.44,240,128S232.49,109.73,225.86,102.82Zm-52.2,6.84-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32Z\"/>", "bank": "<path d=\"M248,208a8,8,0,0,1-8,8H16a8,8,0,0,1,0-16H240A8,8,0,0,1,248,208ZM16.3,98.18a8,8,0,0,1,3.51-9l104-64a8,8,0,0,1,8.38,0l104,64A8,8,0,0,1,232,104H208v64h16a8,8,0,0,1,0,16H32a8,8,0,0,1,0-16H48V104H24A8,8,0,0,1,16.3,98.18ZM144,160a8,8,0,0,0,16,0V112a8,8,0,0,0-16,0Zm-48,0a8,8,0,0,0,16,0V112a8,8,0,0,0-16,0Z\"/>", "gear": "<path d=\"M237.94,107.21a8,8,0,0,0-3.89-5.4l-29.83-17-.12-33.62a8,8,0,0,0-2.83-6.08,111.91,111.91,0,0,0-36.72-20.67,8,8,0,0,0-6.46.59L128,41.85,97.88,25a8,8,0,0,0-6.47-.6A111.92,111.92,0,0,0,54.73,45.15a8,8,0,0,0-2.83,6.07l-.15,33.65-29.83,17a8,8,0,0,0-3.89,5.4,106.47,106.47,0,0,0,0,41.56,8,8,0,0,0,3.89,5.4l29.83,17,.12,33.63a8,8,0,0,0,2.83,6.08,111.91,111.91,0,0,0,36.72,20.67,8,8,0,0,0,6.46-.59L128,214.15,158.12,231a7.91,7.91,0,0,0,3.9,1,8.09,8.09,0,0,0,2.57-.42,112.1,112.1,0,0,0,36.68-20.73,8,8,0,0,0,2.83-6.07l.15-33.65,29.83-17a8,8,0,0,0,3.89-5.4A106.47,106.47,0,0,0,237.94,107.21ZM128,168a40,40,0,1,1,40-40A40,40,0,0,1,128,168Z\"/>", "jar": "<path d=\"M226,88.08c-.4-1-.82-2-1.25-3a87.93,87.93,0,0,0-30.17-37H216a8,8,0,0,0,0-16H112a88.12,88.12,0,0,0-87.72,81A32,32,0,0,0,0,144a8,8,0,0,0,16,0,16,16,0,0,1,8.57-14.16A87.69,87.69,0,0,0,46,178.22l12.56,35.16A16,16,0,0,0,73.64,224H86.36a16,16,0,0,0,15.07-10.62l1.92-5.38h57.3l1.92,5.38A16,16,0,0,0,177.64,224h12.72a16,16,0,0,0,15.07-10.62L221.64,168H224a24,24,0,0,0,24-24V112A24,24,0,0,0,226,88.08ZM152,72H112a8,8,0,0,1,0-16h40a8,8,0,0,1,0,16Zm28,56a12,12,0,1,1,12-12A12,12,0,0,1,180,128Z\"/>", "target": "<path d=\"M221.87,83.16A104.1,104.1,0,1,1,195.67,49l22.67-22.68a8,8,0,0,1,11.32,11.32L167.6,99.71h0l-37.71,37.71-23.95,23.95a40,40,0,0,0,62-35.67,8,8,0,1,1,16-.9,56,56,0,0,1-95.5,42.79h0a56,56,0,0,1,73.13-84.43L184.3,60.39a87.88,87.88,0,1,0,23.13,29.67,8,8,0,0,1,14.44-6.9Z\"/>", "spark": "<path d=\"M208,144a15.78,15.78,0,0,1-10.42,14.94L146,178l-19,51.62a15.92,15.92,0,0,1-29.88,0L78,178l-51.62-19a15.92,15.92,0,0,1,0-29.88L78,110l19-51.62a15.92,15.92,0,0,1,29.88,0L146,110l51.62,19A15.78,15.78,0,0,1,208,144ZM152,48h16V64a8,8,0,0,0,16,0V48h16a8,8,0,0,0,0-16H184V16a8,8,0,0,0-16,0V32H152a8,8,0,0,0,0,16Zm88,32h-8V72a8,8,0,0,0-16,0v8h-8a8,8,0,0,0,0,16h8v8a8,8,0,0,0,16,0V96h8a8,8,0,0,0,0-16Z\"/>", "cloud": "<path d=\"M160.06,40A88.1,88.1,0,0,0,81.29,88.67h0A87.48,87.48,0,0,0,72,127.73,8.18,8.18,0,0,1,64.57,136,8,8,0,0,1,56,128a103.66,103.66,0,0,1,5.34-32.92,4,4,0,0,0-4.75-5.18A64.09,64.09,0,0,0,8,152c0,35.19,29.75,64,65,64H160a88.09,88.09,0,0,0,87.93-91.48C246.11,77.54,207.07,40,160.06,40Z\"/>", "bolt": "<path d=\"M213.85,125.46l-112,120a8,8,0,0,1-13.69-7l14.66-73.33L45.19,143.49a8,8,0,0,1-3-13l112-120a8,8,0,0,1,13.69,7L153.18,90.9l57.63,21.61a8,8,0,0,1,3,12.95Z\"/>", "pie": "<path d=\"M100,116.43a8,8,0,0,0,4-6.93v-72A8,8,0,0,0,93.34,30,104.06,104.06,0,0,0,25.73,147a8,8,0,0,0,4.52,5.81,7.86,7.86,0,0,0,3.35.74,8,8,0,0,0,4-1.07ZM88,49.62v55.26L40.12,132.51C40,131,40,129.48,40,128A88.12,88.12,0,0,1,88,49.62ZM232,128A104,104,0,0,1,38.32,180.7a8,8,0,0,1,2.87-11L120,123.83V32a8,8,0,0,1,8-8,104.05,104.05,0,0,1,89.74,51.48c.11.16.21.32.31.49s.2.37.29.55A103.34,103.34,0,0,1,232,128Z\"/>", "scale": "<path d=\"M239.43,133l-32-80A8,8,0,0,0,200,48a8.27,8.27,0,0,0-1.73.21L136,62V40a8,8,0,0,0-16,0V65.58L54.27,80.21A8,8,0,0,0,48.57,85l-32,80a7.92,7.92,0,0,0-.57,3c0,23.31,24.54,32,40,32s40-8.69,40-32a7.92,7.92,0,0,0-.57-3L66.92,93.77,120,82V208H104a8,8,0,0,0,0,16h48a8,8,0,0,0,0-16H136V78.42L187,67.1,160.57,133a7.92,7.92,0,0,0-.57,3c0,23.31,24.54,32,40,32s40-8.69,40-32A7.92,7.92,0,0,0,239.43,133Zm-160,35H32.62L56,109.54Zm97.24-32L200,77.54,223.38,136Z\"/>"};
 const SECTION_LOOK={
   'Where your money went':['--c-blue','pie'],'Spending limits this cheque':['--c-orange','target'],'More':['--c-indigo','list'],
-  'Apple Pay purchases':['--c-green','bolt'],"Today's balances":['--c-teal','bank'],'Add an entry':['--c-blue','plus'],'Where it goes':['--c-blue','chart'],'Recent entries':['--c-indigo','list'],
+  'Apple Pay purchases':['--c-green','bolt'],'Optional auto-logging':['--c-green','bolt'],"Today's balances":['--c-teal','bank'],'Add an entry':['--c-blue','plus'],'Where it goes':['--c-blue','chart'],'Recent entries':['--c-indigo','list'],
   'Credit card':['--c-red','card'],'This statement':['--c-orange','clock'],'Payoff plan':['--c-green','chart'],'Saving to move out':['--c-teal','bank'],'After the move: TFSA':['--c-green','jar'],'If a scholarship comes through':['--c-purple','spark'],'This term':['--c-indigo','cal'],
   'Your money ahead':['--c-blue','chart'],'Where this is heading':['--c-indigo','spark'],'Every pay period ahead':['--c-purple','cal'],'Day by day':['--c-teal','cal'],'Past pay periods':['--c-brown','clock'],'Monthly recap':['--c-pink','chart'],'Gemini in Budget Ledger':['--c-purple','spark'],
   'How you are doing this pay period':['--c-green','check'],'Payday checklist':['--c-orange','check'],'The plan for this cheque':['--c-indigo','list'],
@@ -8216,7 +7827,7 @@ const SUBTABS={
   plan:[['Chart',["Your money ahead","Where this is heading","Saving to move out","After the move: TFSA","If a scholarship comes through"]],['Pay periods',["Every pay period ahead"]],['Day by day',["Day by day"]],['Past',["This term","Monthly recap","Past pay periods"]]],
   pplan:[['Checklist',["How you are doing this pay period","Payday checklist"]],['The plan',["The plan for this cheque"]]],
   check:[['Checks',["Everything the app checks"]],['Bank vs log',["Does your ledger match the bank?"]]],
-  setup:[['Pay & bills',["What the app needs to know"]],['Limits',["Spending limits"]],['App',["Appearance","Gemini in Budget Ledger","Live sync","Backup","Built-in setup","Starting a new year"]]]
+  setup:[['Pay & bills',["What the app needs to know"]],['Limits',["Spending limits"]],['App',["Appearance","Gemini in Budget Ledger","Live sync","Optional auto-logging","Backup","Starting a new year"]]]
 };
 function initSubtabs(){
   Object.entries(SUBTABS).forEach(([page,groups])=>{
@@ -9177,12 +8788,122 @@ function importDataText(){
     save(); toast('Backup restored from text');
   }catch(e){ toast('That does not look like a Budget Ledger backup'); }
 }
+/* ================= optional auto-logging: Apple Pay URL + CSV ================= */
+function guessCategory(merchant,isIn){
+  const m=String(merchant||'').trim().toLowerCase();
+  if(m&&S.storeCats&&S.storeCats[m]) return S.storeCats[m];
+  if(isIn) return S.incomeCats[0]||'Other income';
+  const pick=kw=>S.personalCats.find(c=>kw.test(c.toLowerCase()));
+  if(/tim hortons|starbucks|second cup|cafe|café|coffee|espresso/.test(m)) return pick(/coffee/)||S.personalCats[0]||'Other personal';
+  if(/iga|metro|provigo|maxi|super c|loblaws|no frills|sobeys|walmart|costco|farm boy|grocery|market|marche|marché|dollarama/.test(m)) return pick(/food|grocer/)||S.personalCats[0]||'Other personal';
+  if(/uber eats|doordash|skip|restaurant|bistro|pizza|sushi|burger|mcdonald|subway|a&w|kfc|popeyes|wendy|taco|ramen|pub|bar\b/.test(m)) return pick(/dining|food/)||S.personalCats[0]||'Other personal';
+  if(/amazon|best buy|apple\.com|ikea|uniqlo|zara|h&m|winners|canadian tire|shoppers|pharmaprix|jean coutu/.test(m)) return pick(/shop|other/)||S.personalCats[S.personalCats.length-1]||'Other personal';
+  return S.personalCats[S.personalCats.length-1]||'Other personal';
+}
+function copyShortcutUrl(){
+  const base=(location.origin&&location.origin!=='null'?location.origin+location.pathname:'https://YOUR-USERNAME.github.io/budget-ledger-app/');
+  copyPlainText(base+'?add=AMOUNT&note=MERCHANT','Shortcut URL template copied! Replace AMOUNT and MERCHANT with Shortcut variables.');
+}
+function handleUrlAutoLog(){
+  const q=new URLSearchParams(location.search);
+  const rawAmt=q.get('add');
+  if(!rawAmt) return;
+  const amt=Math.round(Math.abs(parseNum(rawAmt))*100)/100;
+  const note=scrubText(String(q.get('note')||q.get('store')||q.get('merchant')||'').trim().slice(0,80)).text;
+  const dir=q.get('dir')==='in'?'in':'out';
+  const date=DATE_RE.test(q.get('date')||'')?q.get('date'):today();
+  const cat=clCat(q.get('cat'))||guessCategory(note,dir==='in');
+  try{ history.replaceState({},'',location.pathname); }catch(e){}
+  if(!(amt>0)) return;
+  const entry=logEntry({date,cat,amt,dir,note,store:note?note.toLowerCase():undefined});
+  save(); logFeedback();
+  toastAction(`Logged ${money(amt)}${note?' at '+note:''} (${cat})`,'Undo',()=>{ unlogEntry(entry); save(); toast('Auto-logged entry removed'); });
+}
+function parseCsvRows(text){
+  const rows=[]; let row=[], cur='', inQ=false;
+  for(let i=0;i<text.length;i++){
+    const ch=text[i], nxt=text[i+1];
+    if(inQ){
+      if(ch==='"'&&nxt==='"'){ cur+='"'; i++; }
+      else if(ch==='"') inQ=false;
+      else cur+=ch;
+    } else {
+      if(ch==='"') inQ=true;
+      else if(ch===','){ row.push(cur.trim()); cur=''; }
+      else if(ch==='\n'||ch==='\r'){
+        if(ch==='\r'&&nxt==='\n') i++;
+        row.push(cur.trim()); cur='';
+        if(row.some(x=>x!=='')) rows.push(row);
+        row=[];
+      } else cur+=ch;
+    }
+  }
+  if(cur!==''||row.length){ row.push(cur.trim()); if(row.some(x=>x!=='')) rows.push(row); }
+  return rows;
+}
+function parseCsvDate(s){
+  s=String(s||'').trim();
+  if(DATE_RE.test(s)) return s;
+  let m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if(m){ const a=+m[1], b=+m[2], y=+m[3]; const mo=a>12?b:a, da=a>12?a:b; return `${y}-${String(mo).padStart(2,'0')}-${String(da).padStart(2,'0')}`; }
+  const d=new Date(s);
+  return isNaN(d.getTime())?null:iso(d);
+}
+async function importBankCsv(file){
+  if(!file) return;
+  const inp=document.getElementById('csvFile');
+  try{
+    const text=await file.text();
+    const rows=parseCsvRows(text);
+    if(rows.length<2){ toast('CSV looks empty'); return; }
+    const hdr=rows[0].map(h=>h.toLowerCase());
+    const idx=rx=>hdr.findIndex(h=>rx.test(h));
+    let iDate=idx(/date/);
+    let iDesc=idx(/description|merchant|name|memo|payee/);
+    let iDesc2=hdr.findIndex((h,k)=>k!==iDesc&&/description\s*2|memo|note/.test(h));
+    let iAmt=idx(/^cad\$?$|^amount$|^cad/);
+    let iDebit=idx(/debit|withdrawal|outflow/);
+    let iCredit=idx(/credit|deposit|inflow/);
+    if(iDate<0) iDate=0;
+    if(iDesc<0) iDesc=Math.min(1,hdr.length-1);
+    const snap=JSON.stringify(S);
+    let added=0;
+    for(let r=1;r<rows.length;r++){
+      const cols=rows[r];
+      const date=parseCsvDate(cols[iDate]);
+      if(!date) continue;
+      const descRaw=[cols[iDesc],iDesc2>=0?cols[iDesc2]:''].filter(Boolean).join(' ').replace(/\s+/g,' ').trim();
+      if(/online banking transfer|internal transfer|account transfer|tfr to|tfr from/i.test(descRaw)) continue;
+      let amt=NaN, dir='out';
+      if(iAmt>=0){
+        const v=parseNum(cols[iAmt]);
+        if(!isFinite(v)||Math.abs(v)<0.005) continue;
+        dir=v<0?'out':'in'; amt=Math.round(Math.abs(v)*100)/100;
+      } else {
+        const db=iDebit>=0?parseNum(cols[iDebit]):NaN;
+        const cr=iCredit>=0?parseNum(cols[iCredit]):NaN;
+        if(isFinite(db)&&Math.abs(db)>=0.005){ amt=Math.round(Math.abs(db)*100)/100; dir='out'; }
+        else if(isFinite(cr)&&Math.abs(cr)>=0.005){ amt=Math.round(Math.abs(cr)*100)/100; dir='in'; }
+        else continue;
+      }
+      const note=scrubText(descRaw.slice(0,80)).text;
+      const cat=guessCategory(note,dir==='in');
+      if(S.log.some(e=>e.date===date&&Math.abs(+e.amt-amt)<0.005&&e.dir===dir&&((e.note||'').toLowerCase()===note.toLowerCase()||e.cat===cat))) continue;
+      logEntry({date,cat,amt,dir,note,store:note?note.toLowerCase():undefined});
+      added++;
+    }
+    if(inp) inp.value='';
+    if(!added){ toast('No new transactions found in that CSV'); return; }
+    save(); logFeedback();
+    toastAction(`Imported ${added} transaction${added===1?'':'s'} from CSV`,'Undo',()=>{ S=JSON.parse(snap); save(); toast('CSV import undone'); });
+  }catch(e){ if(inp) inp.value=''; toast('Could not read that CSV file'); }
+}
 (function(){const fb=document.getElementById('fullBreak'); if(fb){ fb.append(document.getElementById('perf'),document.getElementById('hbar')); }
   initHeroes(); initSubtabs(); decorateHeaders();
   Object.keys(SUBPAGES).forEach(k=>{ const pg=document.getElementById('p-'+k); if(pg&&!pg.querySelector('.backbar')){ const b=document.createElement('div'); b.className='backbar';
     b.innerHTML='<button type="button" class="backbtn" onclick="goBack()"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Home</button>'; pg.prepend(b); } });
   ['runway_chart','runway_chart2','runway_chart3'].forEach(k=>{ try{ localStorage.removeItem(k); }catch(e){} });
-  applyTheme();document.getElementById('lDate').value=today();pageIntro(curPage);render();startSync();
+  applyTheme();document.getElementById('lDate').value=today();pageIntro(curPage);render();handleUrlAutoLog();startSync();
   if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){ navigator.serviceWorker.register('./sw.js').catch(()=>{}); }})();
 </script>
 </body>
