@@ -3285,10 +3285,23 @@ nav button:active {
 }
 .chat-fab {
   bottom: calc(92px + env(safe-area-inset-bottom));
-  width: 54px;
-  height: 54px;
+  height: 44px;
+  padding: 0 16px;
+  gap: 7px;
+  border-radius: 22px;
+  color: #fff;
+  font-family: var(--ui);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -.01em;
   background: linear-gradient(140deg,var(--c-blue),var(--c-indigo));
   box-shadow: 0 8px 22px rgba(0,80,200,.3)
+}
+.chat-fab svg {
+  width: 17px;
+  height: 17px;
+  fill: #fff;
+  stroke: none
 }
 .qa button,
 .tipcard {
@@ -4294,12 +4307,6 @@ button:active, .chip:active, .lchip:active, .krow.tap:active, .wcard:active, .qa
     </details>
   </div></section>
 
-  <section><div class="h">Built-in setup</div><div class="card">
-    <div class="note" style="margin-top:0">If your bills, envelopes or reminders look out of date, this reloads the
-    built-in schedule. <b>Your log, balances and card figures are kept.</b> Anything you added yourself here will be replaced.</div>
-    <button class="btn btn-2" onclick="reloadSchedule()">Reload the built-in bills &amp; envelopes</button>
-  </div></section>
-
   <section><div class="h">Starting a new year</div><div class="card">
     <div class="note" style="margin-top:0">When this year ends, update your first payday and cheque amount under <b>Your pay</b>, extend or replace your repeating bills, and set new envelope targets. Your history stays unless you clear it.</div>
     <button class="btn btn-2" onclick="rollYear()">Set up a new year</button>
@@ -4323,6 +4330,10 @@ button:active, .chip:active, .lchip:active, .krow.tap:active, .wcard:active, .qa
         <div><label for="ghBranch">Branch (optional)</label><input type="text" id="ghBranch" placeholder="main"></div>
       </div>
       <button class="btn" onclick="saveGitHubSync()">Save &amp; connect</button>
+      <div class="two" style="margin-top:9px">
+        <button class="btn btn-2" style="margin-top:0" onclick="forcePullGitHub()">Force pull</button>
+        <button class="btn btn-2" style="margin-top:0" onclick="forcePushGitHub()">Force push</button>
+      </div>
       <button class="btn btn-d" style="margin-top:9px" onclick="disconnectGitHubSync()">Disconnect this device</button>
     </details>
     <details style="margin-top:12px"><summary>Pair another device (1-step paste)</summary>
@@ -4350,9 +4361,11 @@ button:active, .chip:active, .lchip:active, .krow.tap:active, .wcard:active, .qa
 <div id="gemImportOverlay" class="cp-overlay" style="display:none" onclick="if(event.target===this)closeSheet('gemImportOverlay')">
   <div class="cp-modal">
     <div class="wedtop"><b>Import from Gemini</b><button class="mini ghost" onclick="closeSheet('gemImportOverlay')">Done</button></div>
-    <div class="note keep" style="margin-top:0">Paste Gemini's reply (or its JSON block) below. It will log new purchases and update your balances, card, allowances, limits, or bills automatically.</div>
-    <textarea id="homeGemBox" rows="6" placeholder="Paste Gemini's reply here…" style="margin-top:10px"></textarea>
+    <div class="note keep" style="margin-top:0">Paste Gemini's reply (or its JSON block) below to log new purchases and update your balances, card, envelopes, pay, limits, bills, or weekly review.</div>
+    <button class="btn btn-2" style="margin-top:10px" onclick="pasteIntoGeminiBox('homeGemBox')">Paste from clipboard</button>
+    <textarea id="homeGemBox" rows="5" placeholder="Paste Gemini's reply here…" style="margin-top:8px"></textarea>
     <button class="btn" onclick="importGeminiEntries('homeGemBox',false,true)">Apply updates</button>
+    <div id="gemLastSummary" class="note keep" style="margin-top:10px"></div>
     <div class="two" style="margin-top:9px">
       <button class="btn btn-2" style="margin-top:0" onclick="copyForGemini('screenshot')">Copy photo prompt</button>
       <button class="btn btn-2" style="margin-top:0" onclick="openGeminiApp()">Open Gemini ↗</button>
@@ -4399,42 +4412,10 @@ button:active, .chip:active, .lchip:active, .krow.tap:active, .wcard:active, .qa
     <button class="btn btn-2" style="margin-top:9px" onclick="downloadChangePDF()">Download this summary (.pdf)</button>
   </div>
 </div>
-<button id="chatFab" class="chat-fab" onclick="toggleChat()" aria-label="Ask Gemini or check your budget">
-  <svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+<button id="chatFab" class="chat-fab" type="button" onclick="askGeminiDirect()" aria-label="Copy budget snapshot and open Gemini app">
+  <svg viewBox="0 0 256 256"><path d="M208,144a15.78,15.78,0,0,1-10.42,14.94L146,178l-19,51.62a15.92,15.92,0,0,1-29.88,0L78,178l-51.62-19a15.92,15.92,0,0,1,0-29.88L78,110l19-51.62a15.92,15.92,0,0,1,29.88,0L146,110l51.62,19A15.78,15.78,0,0,1,208,144ZM152,48h16V64a8,8,0,0,0,16,0V48h16a8,8,0,0,0,0-16H184V16a8,8,0,0,0-16,0V32H152a8,8,0,0,0,0,16Zm88,32h-8V72a8,8,0,0,0-16,0v8h-8a8,8,0,0,0,0,16h8v8a8,8,0,0,0,16,0V96h8a8,8,0,0,0,0-16Z"/></svg>
+  <span>Ask Gemini</span>
 </button>
-<div id="chatOverlay" class="chat-overlay" style="display:none">
-  <div class="chat-panel">
-    <div class="chat-head">
-      <div>
-        <div class="chat-title">Ask Gemini / Budget Q&amp;A</div>
-        <div class="chat-sub">Built-in answers run offline. Tap Copy for Gemini to paste into your Gemini app.</div>
-      </div>
-      <button class="chat-close" onclick="toggleChat()" aria-label="Close">&times;</button>
-    </div>
-    <div class="chat-gem-bar">
-      <button type="button" class="mini" onclick="copyChatForGemini()">Copy for Gemini App</button>
-      <button type="button" class="mini ghost" onclick="copyForGemini('screenshot')">Screenshot prompt</button>
-      <button type="button" class="mini ghost" onclick="toggleChatImport()">Paste updates</button>
-      <button type="button" class="mini ghost" onclick="openGeminiApp()">Open Gemini ↗</button>
-    </div>
-    <div id="chatImportWrap" hidden style="padding:10px var(--s3);border-bottom:1px solid var(--line);background:var(--raised)">
-      <textarea id="chatGemBox" rows="3" placeholder="Paste Gemini's reply or JSON block here to update your log, balances, card, or bills…"></textarea>
-      <div class="two" style="margin-top:8px">
-        <button type="button" class="btn btn-2" style="margin-top:0;padding:10px" onclick="toggleChatImport()">Cancel</button>
-        <button type="button" class="btn" style="margin-top:0;padding:10px" onclick="importGeminiEntries('chatGemBox',true)">Apply updates</button>
-      </div>
-    </div>
-    <div id="chatMessages" class="chat-messages"></div>
-    <button class="chat-templ-toggle" id="chatTemplBtn" onclick="toggleChatTemplates()">Build a question ▾</button>
-    <div id="chatTemplWrap" class="chat-templates">
-      <div id="chatBuilders"></div>
-    </div>
-    <div class="chat-input-row">
-      <input type="text" id="chatInput" placeholder="Ask offline, or type &amp; tap Copy for Gemini…" onkeydown="if(event.key==='Enter')sendChatMessage()">
-      <button class="mini" id="chatSendBtn" onclick="sendChatMessage()">Ask</button>
-    </div>
-  </div>
-</div>
 <nav>
   <button class="on" data-p="home" onclick="go('home')"><span class="badge" id="bg-home" style="display:none"></span><span class="tic"><svg class="i-off" viewBox="0 0 256 256"><path d="M219.31,108.68l-80-80a16,16,0,0,0-22.62,0l-80,80A15.87,15.87,0,0,0,32,120v96a8,8,0,0,0,8,8h64a8,8,0,0,0,8-8V160h32v56a8,8,0,0,0,8,8h64a8,8,0,0,0,8-8V120A15.87,15.87,0,0,0,219.31,108.68ZM208,208H160V152a8,8,0,0,0-8-8H104a8,8,0,0,0-8,8v56H48V120l80-80,80,80Z"/></svg><svg class="i-on" viewBox="0 0 256 256"><path d="M224,120v96a8,8,0,0,1-8,8H160a8,8,0,0,1-8-8V164a4,4,0,0,0-4-4H108a4,4,0,0,0-4,4v52a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V120a16,16,0,0,1,4.69-11.31l80-80a16,16,0,0,1,22.62,0l80,80A16,16,0,0,1,224,120Z"/></svg></span><span class="tlab">Home</span></button>
   <button data-p="log" onclick="go('log')"><span class="tic"><svg class="i-off" viewBox="0 0 256 256"><path d="M72,104a8,8,0,0,1,8-8h96a8,8,0,0,1,0,16H80A8,8,0,0,1,72,104Zm8,40h96a8,8,0,0,0,0-16H80a8,8,0,0,0,0,16ZM232,56V208a8,8,0,0,1-11.58,7.15L192,200.94l-28.42,14.21a8,8,0,0,1-7.16,0L128,200.94,99.58,215.15a8,8,0,0,1-7.16,0L64,200.94,35.58,215.15A8,8,0,0,1,24,208V56A16,16,0,0,1,40,40H216A16,16,0,0,1,232,56Zm-16,0H40V195.06l20.42-10.22a8,8,0,0,1,7.16,0L96,199.06l28.42-14.22a8,8,0,0,1,7.16,0L160,199.06l28.42-14.22a8,8,0,0,1,7.16,0L216,195.06Z"/></svg><svg class="i-on" viewBox="0 0 256 256"><path d="M216,40H40A16,16,0,0,0,24,56V208a8,8,0,0,0,11.58,7.15L64,200.94l28.42,14.21a8,8,0,0,0,7.16,0L128,200.94l28.42,14.21a8,8,0,0,0,7.16,0L192,200.94l28.42,14.21A8,8,0,0,0,232,208V56A16,16,0,0,0,216,40ZM176,144H80a8,8,0,0,1,0-16h96a8,8,0,0,1,0,16Zm0-32H80a8,8,0,0,1,0-16h96a8,8,0,0,1,0,16Z"/></svg></span><span class="tlab">Log</span></button>
@@ -4732,6 +4713,30 @@ async function syncNowClick(){
   toast('Syncing…');
   const msg=await refreshSync();
   toast(msg);
+}
+async function forcePullGitHub(){
+  const cfg=loadGhCfg(); if(!cfg){ toast('Connect GitHub sync first'); return; }
+  if(!(await askConfirm('Overwrite this device\u2019s data with the copy currently saved on GitHub?',{ok:'Pull from GitHub',danger:true}))) return;
+  toast('Pulling from GitHub…');
+  try{
+    const rem=await ghReadRemote(cfg);
+    if(!rem.exists){ toast('No file found on GitHub yet'); return; }
+    SYNC.sha=rem.sha; SYNC.ready=true; SYNC.lastCheck=Date.now();
+    adoptRemote(rem.data,+rem.data.updatedAt||Date.now());
+  }catch(e){ toast((e&&e.message)||'Pull failed'); }
+}
+async function forcePushGitHub(){
+  const cfg=loadGhCfg(); if(!cfg){ toast('Connect GitHub sync first'); return; }
+  if(!(await askConfirm('Overwrite the copy on GitHub with this device\u2019s current data?',{ok:'Push to GitHub',danger:true}))) return;
+  toast('Pushing to GitHub…');
+  try{
+    const rem=await ghReadRemote(cfg);
+    SYNC.sha=rem.sha; SYNC.ready=true; SYNC.cfg=cfg;
+    setLocalStamp(Date.now()); SYNC.dirty=true;
+    await pushNow();
+    if(SYNC.status==='synced') toast('Pushed to GitHub');
+    else if(SYNC.err) toast(SYNC.err);
+  }catch(e){ toast((e&&e.message)||'Push failed'); }
 }
 function copySyncPairing(){
   const cfg=loadGhCfg();
@@ -5489,9 +5494,16 @@ function shiftWeek(d){ const n=(S.reviews||[]).length; wkIdx=Math.max(0,Math.min
 function copyWeekForGemini(){
   const R=S.reviews||[]; if(!R.length) return;
   const r=R[wkIdx==null?R.length-1:wkIdx];
-  const prompt=`Please review my budget week (${r.a} to ${r.b}) in Canadian dollars. Be warm, direct, and concise (3–4 short sentences + 1 specific tip for next week).\n\nWeek summary:\n`
-    +JSON.stringify({spent:r.total,previousWeek:r.prev,byCategory:r.cats,biggest:r.big,billsPaid:r.bills,cardPaid:r.card,dueNextWeek:r.ahead,goals:r.goals},null,2);
-  copyPlainText(scrubText(prompt).text,'Weekly review copied! Paste into your Gemini app.');
+  const prompt=`Please review my budget week (${r.a} to ${r.b}) in Canadian dollars. Be warm, direct, and concise.
+Also include a \`\`\`json code block at the end so I can save your commentary onto my Weekly Review card in Budget Ledger:
+\`\`\`json
+{"weeklyReview":{"week":"${r.a}","how":"One sentence comparing to last week.","summary":"Two short sentences on the week and what's coming.","tip":"One specific, practical tip for next week."}}
+\`\`\`
+
+Week summary:
+`+JSON.stringify({spent:r.total,previousWeek:r.prev,byCategory:r.cats,biggest:r.big,billsPaid:r.bills,cardPaid:r.card,dueNextWeek:r.ahead,goals:r.goals},null,2);
+  copyPlainText(scrubText(prompt).text);
+  toastAction('Weekly review copied!','Open Gemini ↗',openGeminiApp);
 }
 function renderWeekly(){
   const el=document.getElementById('wkBody'); if(!el) return;
@@ -5508,7 +5520,7 @@ function renderWeekly(){
     <div class="card wkclaude"><div class="tiphead"><span class="spark">✦</span>Gemini's take</div>
       ${savedNote?`${savedNote.how?`<div class="wkhow">${esc(savedNote.how)}</div>`:''}<div class="wksum">${esc(savedNote.summary||'')}</div>${savedNote.tip?`<div class="wktip"><b>Next week</b>${esc(savedNote.tip)}</div>`:''}`
         :`<div class="wksum" style="color:var(--ink-3)">Copy this week's numbers and paste into your Gemini app for personalized commentary and a tip for next week.</div>`}
-      <div class="two" style="margin-top:10px"><button class="btn btn-2" style="margin-top:0" onclick="copyWeekForGemini()">Copy week for Gemini</button><button class="btn btn-2" style="margin-top:0" onclick="openGeminiApp()">Open Gemini ↗</button></div></div>
+      <div class="three" style="margin-top:10px"><button class="btn btn-2" style="margin-top:0;padding:10px 6px;font-size:14px" onclick="copyWeekForGemini()">Copy week</button><button class="btn btn-2" style="margin-top:0;padding:10px 6px;font-size:14px" onclick="openGeminiImport()">Paste reply</button><button class="btn btn-2" style="margin-top:0;padding:10px 6px;font-size:14px" onclick="openGeminiApp()">Gemini ↗</button></div></div>
     <div class="card"><div class="total"><span class="k">Spent this week</span><span class="v num">${money(r.total)}</span></div>
       <div class="note keep" style="margin-top:0">${Math.abs(diff)<1?'About the same as':diff>0?`<b style="color:var(--stop)">${money(diff)} more</b> than`:`<b style="color:var(--safe)">${money(-diff)} less</b> than`} the week before (${money(r.prev)}).</div>
       ${r.cats.map(c=>`<div class="recrow"><div class="rl"><span>${esc(c.cat)}</span><b class="num">${money(c.amt)}</b></div><div class="rbar"><i style="width:${Math.max(0,c.amt)/max*100}%"></i></div></div>`).join('')||'<div class="empty">No personal spending logged.</div>'}
@@ -5810,11 +5822,7 @@ function allowanceFixFor(currentAllowance,worstFree){
   return {achievable,requiredAllowance:Math.max(0,requiredAllowance),shortfallBeyondAllowance};
 }
 function askAboutForecast(){
-  if(!chatOpen) toggleChat();
-  setTimeout(()=>{
-    const inp=document.getElementById('chatInput');
-    if(inp){ inp.value='What are my options to get back on track?'; sendChatMessage(); }
-  },260);
+  askGeminiDirect('What are my best options to get back on track and optimize my budget allocation?');
 }
 function currentFixSuggestion(){
   const F=forecast();
@@ -7000,8 +7008,12 @@ ${scrubText(recent||'none').text}`;
     return;
   }
   const q=userQuestion?`\n\nMy question:\n${scrubText(userQuestion).text}`:'\n\nMy question: ';
-  prompt=`You are helping me with my personal budget in Canadian dollars. Use the numbers below (plus any screenshots I attach) to answer—be direct, practical, and concise. Never ask for or repeat card/account numbers.\n\n${GEMINI_SCHEMA}\n\nBudget snapshot:\n${budgetContext()}${q}`;
-  copyPlainText(prompt,'Budget snapshot copied! Paste straight into your Gemini app.');
+  prompt=`Act as a certified personal financial planner reviewing my live budget in Canadian dollars. Base every recommendation strictly on the real numbers below (plus any screenshots I attach). Give direct, professional-level advice on budget allocation, cash-flow risk, debt payoff, and savings trade-offs—with exact dollar figures, no fluff. Never ask for or repeat card/account numbers.\n\n${GEMINI_SCHEMA}\n\nBudget snapshot:\n${budgetContext()}${q}`;
+  copyPlainText(prompt,'Financial snapshot copied! Paste into Gemini.');
+}
+function askGeminiDirect(userQuestion){
+  copyForGemini('budget',userQuestion);
+  openGeminiApp();
 }
 function openGeminiImport(){
   openSheet('gemImportOverlay');
