@@ -3999,7 +3999,7 @@ button:active, .chip:active, .lchip:active, .krow.tap:active, .wcard:active, .qa
   <div class="qa">
     <button type="button" class="qa-shot" onclick="copyForGemini('screenshot')" aria-label="Copy screenshot prompt for Gemini app"><span class="qai"><svg viewBox="0 0 256 256"><path d="M208,56H180.28L166.65,35.56A8,8,0,0,0,160,32H96a8,8,0,0,0-6.65,3.56L75.71,56H48A24,24,0,0,0,24,80V192a24,24,0,0,0,24,24H208a24,24,0,0,0,24-24V80A24,24,0,0,0,208,56Zm-44,76a36,36,0,1,1-36-36A36,36,0,0,1,164,132Z"/></svg></span><span class="qal">Gemini photo</span></button>
     <button type="button" class="qa-add" onclick="go('log');setSubtab('log',0)"><span class="qai"><svg viewBox="0 0 256 256"><path d="M227.31,73.37,182.63,28.68a16,16,0,0,0-22.63,0L36.69,152A15.86,15.86,0,0,0,32,163.31V208a16,16,0,0,0,16,16H92.69A15.86,15.86,0,0,0,104,219.31L227.31,96a16,16,0,0,0,0-22.63ZM192,108.68,147.31,64l24-24L216,84.68Z"/></svg></span><span class="qal">Add entry</span></button>
-    <button type="button" class="qa-ask" onclick="toggleChat()"><span class="qai"><svg viewBox="0 0 256 256"><path d="M196,96c0,29.47-24.21,54.05-56,59.06V156a12,12,0,0,1-24,0V144a12,12,0,0,1,12-12c24.26,0,44-16.15,44-36s-19.74-36-44-36S84,76.15,84,96a12,12,0,0,1-24,0c0-33.08,30.5-60,68-60S196,62.92,196,96Zm-68,92a20,20,0,1,0,20,20A20,20,0,0,0,128,188Z"/></svg></span><span class="qal">Ask Gemini</span></button>
+    <button type="button" class="qa-ask" onclick="openGeminiImport()" aria-label="Import updates from Gemini"><span class="qai"><svg viewBox="0 0 256 256"><path d="M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0Zm-101.66,5.66a8,8,0,0,0,11.32,0l40-40a8,8,0,0,0-11.32-11.32L136,124.69V32a8,8,0,0,0-16,0v92.69L93.66,98.34a8,8,0,0,0-11.32,11.32Z"/></svg></span><span class="qal">Import Gemini</span></button>
     <button type="button" class="qa-plan" onclick="go('pplan')"><span class="qai"><svg viewBox="0 0 256 256"><path d="M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM169.66,133.66l-48,48a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L116,164.69l42.34-42.35a8,8,0,0,1,11.32,11.32ZM48,80V48H72v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80Z"/></svg></span><span class="qal">Paycheque plan</span></button>
     <button type="button" class="qa-what" onclick="openWhatIf()"><span class="qai"><svg viewBox="0 0 256 256"><path d="M216,64H56a8,8,0,0,1,0-16H192a8,8,0,0,0,0-16H56A24,24,0,0,0,32,56V184a24,24,0,0,0,24,24H216a16,16,0,0,0,16-16V80A16,16,0,0,0,216,64Zm-36,80a12,12,0,1,1,12-12A12,12,0,0,1,180,144Z"/></svg></span><span class="qal">Can I afford it?</span></button>
     <button type="button" class="qa-week" onclick="go('weekly')"><span class="qai"><svg viewBox="0 0 256 256"><path d="M216,40H40A16,16,0,0,0,24,56V216a8,8,0,0,0,11.58,7.15L64,208.94l28.42,14.21a8,8,0,0,0,7.16,0L128,208.94l28.42,14.21a8,8,0,0,0,7.16,0L192,208.94l28.42,14.21A8,8,0,0,0,232,216V56A16,16,0,0,0,216,40ZM116,160a4,4,0,0,1-4,4H64a4,4,0,0,1-4-4V96a4,4,0,0,1,4-4h48a4,4,0,0,1,4,4Zm76-8H144a8,8,0,0,1,0-16h48a8,8,0,0,1,0,16Zm0-32H144a8,8,0,0,1,0-16h48a8,8,0,0,1,0,16Z"/></svg></span><span class="qal">Weekly review</span><span class="qbadge" id="wkBadge" hidden></span></button>
@@ -4287,10 +4287,10 @@ button:active, .chip:active, .lchip:active, .krow.tap:active, .wcard:active, .qa
     <button class="btn" onclick="copyForGemini('budget')">Copy budget snapshot for Gemini</button>
     <button class="btn btn-2" style="margin-top:9px" onclick="copyForGemini('screenshot')">Copy receipt / screenshot prompt</button>
     <button class="btn btn-2" style="margin-top:9px" onclick="openGeminiApp()">Open Gemini app</button>
-    <details style="margin-top:14px"><summary>Import entries from Gemini</summary>
-      <div class="note keep" style="margin-top:4px">When Gemini reads a receipt or bank screenshot using the prompt above, paste its JSON block here to add every entry at once.</div>
-      <textarea id="gemImportBox" rows="4" placeholder='Paste JSON array from Gemini, e.g. [{"date":"2026-12-24","cat":"Food / groceries","amt":14.50,"dir":"out","note":"Grocery store"}]' style="margin-top:8px"></textarea>
-      <button class="btn btn-2" style="margin-top:9px" onclick="importGeminiEntries('gemImportBox')">Import entries</button>
+    <details style="margin-top:14px"><summary>Apply updates from Gemini</summary>
+      <div class="note keep" style="margin-top:4px">Paste Gemini's reply (or just its JSON block) here. Applies new/removed log entries, bank balances, card balance, allowances, limits, bills, and reminders all at once—with 1-tap Undo.</div>
+      <textarea id="gemImportBox" rows="4" placeholder='Paste Gemini&#39;s reply or JSON block here…' style="margin-top:8px"></textarea>
+      <button class="btn btn-2" style="margin-top:9px" onclick="importGeminiEntries('gemImportBox')">Apply Gemini updates</button>
     </details>
   </div></section>
 
@@ -4347,6 +4347,18 @@ button:active, .chip:active, .lchip:active, .krow.tap:active, .wcard:active, .qa
 </main>
 
 <div id="toast"></div>
+<div id="gemImportOverlay" class="cp-overlay" style="display:none" onclick="if(event.target===this)closeSheet('gemImportOverlay')">
+  <div class="cp-modal">
+    <div class="wedtop"><b>Import from Gemini</b><button class="mini ghost" onclick="closeSheet('gemImportOverlay')">Done</button></div>
+    <div class="note keep" style="margin-top:0">Paste Gemini's reply (or its JSON block) below. It will log new purchases and update your balances, card, allowances, limits, or bills automatically.</div>
+    <textarea id="homeGemBox" rows="6" placeholder="Paste Gemini's reply here…" style="margin-top:10px"></textarea>
+    <button class="btn" onclick="importGeminiEntries('homeGemBox',false,true)">Apply updates</button>
+    <div class="two" style="margin-top:9px">
+      <button class="btn btn-2" style="margin-top:0" onclick="copyForGemini('screenshot')">Copy photo prompt</button>
+      <button class="btn btn-2" style="margin-top:0" onclick="openGeminiApp()">Open Gemini ↗</button>
+    </div>
+  </div>
+</div>
 <div id="whatOverlay" class="cp-overlay" style="display:none" onclick="if(event.target===this)closeSheet('whatOverlay')">
   <div class="cp-modal">
     <div class="wedtop"><b>Can I afford it?</b><button class="mini ghost" onclick="closeSheet('whatOverlay')">Done</button></div>
@@ -4402,7 +4414,15 @@ button:active, .chip:active, .lchip:active, .krow.tap:active, .wcard:active, .qa
     <div class="chat-gem-bar">
       <button type="button" class="mini" onclick="copyChatForGemini()">Copy for Gemini App</button>
       <button type="button" class="mini ghost" onclick="copyForGemini('screenshot')">Screenshot prompt</button>
+      <button type="button" class="mini ghost" onclick="toggleChatImport()">Paste updates</button>
       <button type="button" class="mini ghost" onclick="openGeminiApp()">Open Gemini ↗</button>
+    </div>
+    <div id="chatImportWrap" hidden style="padding:10px var(--s3);border-bottom:1px solid var(--line);background:var(--raised)">
+      <textarea id="chatGemBox" rows="3" placeholder="Paste Gemini's reply or JSON block here to update your log, balances, card, or bills…"></textarea>
+      <div class="two" style="margin-top:8px">
+        <button type="button" class="btn btn-2" style="margin-top:0;padding:10px" onclick="toggleChatImport()">Cancel</button>
+        <button type="button" class="btn" style="margin-top:0;padding:10px" onclick="importGeminiEntries('chatGemBox',true)">Apply updates</button>
+      </div>
     </div>
     <div id="chatMessages" class="chat-messages"></div>
     <button class="chat-templ-toggle" id="chatTemplBtn" onclick="toggleChatTemplates()">Build a question ▾</button>
@@ -4624,7 +4644,10 @@ function adoptRemote(d,at){
     toast('Synced latest changes from GitHub');
   }catch(e){ SYNC.status='error'; SYNC.err='Invalid remote data'; renderSync(); }
 }
-async function startSync(){
+function hasRealData(st){
+  return !!(st&&((Array.isArray(st.log)&&st.log.length>0)||(Array.isArray(st.recurring)&&st.recurring.length>0)||(Array.isArray(st.oneoffs)&&st.oneoffs.length>0)||(st.pay&&+st.pay.amount>0)||(+st.savings||0)!==0||(+st.chequing||0)!==0));
+}
+async function startSync(isManualConnect){
   SYNC.cfg=loadGhCfg();
   syncPopulateFields();
   if(!SYNC.cfg){ SYNC.status='local'; SYNC.ready=false; renderSync(); return; }
@@ -4638,7 +4661,18 @@ async function startSync(){
     if(!rem.exists){
       SYNC.dirty=true; await pushNow(); return;
     }
+    const remState=rem.data.state||(typeof rem.data.json==='string'?JSON.parse(rem.data.json):rem.data);
     const rAt=+rem.data.updatedAt||0, mine=localStamp();
+    const localHas=hasRealData(S), remoteHas=hasRealData(remState);
+    if(remoteHas&&!localHas){
+      adoptRemote(rem.data,rAt||Date.now()); return;
+    }
+    if(isManualConnect&&remoteHas&&localHas&&rAt!==mine){
+      const when=rAt?new Date(rAt).toLocaleString('en-CA',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'earlier';
+      const pull=await askConfirm('GitHub already has saved budget data (from '+when+'). Load GitHub\u2019s copy onto this device? Choose Cancel to upload this device\u2019s copy instead.',{ok:'Load from GitHub'});
+      if(pull){ adoptRemote(rem.data,rAt||Date.now()); return; }
+      SYNC.dirty=true; await pushNow(); return;
+    }
     if(rAt>mine) adoptRemote(rem.data,rAt);
     else if(rAt<mine){ SYNC.dirty=true; await pushNow(); }
     else { SYNC.status='synced'; SYNC.at=Date.now(); SYNC.err=null; renderSync(); }
@@ -4682,7 +4716,7 @@ async function saveGitHubSync(){
   SYNC.sha=null;
   const det=document.getElementById('syncDetails'); if(det) det.open=false;
   toast('Connecting to GitHub…');
-  await startSync();
+  await startSync(true);
   if(SYNC.status==='synced') toast('Connected & synced with GitHub');
   else if(SYNC.err) toast(SYNC.err);
 }
@@ -4715,7 +4749,7 @@ async function applySyncPairing(){
     Store.set('runway_gh',JSON.stringify({repo:cfg.repo,token:cfg.token,path:cfg.path||'runway-state.json',branch:cfg.branch||''}));
     box.value=''; SYNC.sha=null;
     toast('Pairing device…');
-    await startSync();
+    await startSync(true);
     if(SYNC.status==='synced') toast('Paired & synced with GitHub');
     else if(SYNC.err) toast(SYNC.err);
   }catch(e){ toast('That does not look like a valid device sync code'); }
@@ -6930,24 +6964,53 @@ function budgetContext(){
     `Most recent log entries (newest first):\n${recent.join('\n')}`
   ].join('\n')).text;
 }
+const GEMINI_SCHEMA=`When I ask you to log purchases, remove entries, update bank/card balances, change a bill, adjust my allowance, or update settings, ALWAYS include a single \`\`\`json code block at the end of your reply using ONLY the fields that need to change:
+\`\`\`json
+{
+  "addEntries": [{"date":"YYYY-MM-DD","cat":"Exact Category Name","amt":12.34,"dir":"out","note":"store"}],
+  "removeEntries": [{"date":"YYYY-MM-DD","cat":"Exact Category Name","amt":12.34}],
+  "balances": {"savings": 100.00, "chequing": 250.00},
+  "cardBalance": 1200.00,
+  "allowance": {"date":"YYYY-MM-DD", "amount": 100.00},
+  "usualAllowance": 100.00,
+  "categoryLimits": {"Food / groceries": 80},
+  "oneoffs": [{"name":"Bill name","newDate":"YYYY-MM-DD","newAmt":500.00,"dir":"out"}],
+  "recurring": [{"name":"Bill name","amt":50.00,"day":1,"from":"YYYY-MM","to":""}],
+  "reminders": [{"date":"YYYY-MM-DD","text":"Reminder text","level":"high"}],
+  "rebuildCard": 500
+}
+\`\`\`
+Rules: Use plain numbers (no $ signs) for amt/amount/savings/chequing/cardBalance. Only include fields that are changing.`;
+
 function copyForGemini(mode,userQuestion){
   let prompt='';
   if(mode==='screenshot'){
     const cats=categories().map(x=>x[0]).join(', ');
-    const recent=S.log.slice().sort((a,b)=>a.date<b.date?1:-1).slice(0,20).map(e=>`${e.date} ${e.dir==='out'?'-':'+'}${money(+e.amt)} ${e.cat}${e.note?' ('+e.note+')':''}`).join('\n');
-    prompt=`I'm attaching a bank screenshot or receipt. Please extract every transaction that is NOT already in my recent log below (skip internal transfers between my own accounts).
-Use ONLY these exact category names: ${cats}
-Return a JSON array (inside a code block) so I can paste it straight back into Budget Ledger:
-[{"date":"YYYY-MM-DD","cat":"Category name","amt":12.34,"dir":"out","note":"store name"}]
+    const recent=S.log.slice().sort((a,b)=>a.date<b.date?1:-1).slice(0,25).map(e=>`${e.date} ${e.dir==='out'?'-':'+'}${money(+e.amt)} ${e.cat}${e.note?' ('+e.note+')':''}`).join('\n');
+    prompt=`Read the attached bank screenshot(s) or receipt(s) as the source of truth.
+1. Extract every purchase, bill payment, or deposit shown in the screenshot(s) that is NOT already in my recent log below (skip transfers between my own accounts).
+2. If the screenshot(s) show my current Savings, Chequing, or Credit Card balance, include those exact numbers in "balances" / "cardBalance".
+3. Use ONLY these exact category names: ${cats}
 
-My most recent log entries (already recorded):
+${GEMINI_SCHEMA}
+
+Already in my log (for skipping duplicates only):
 ${scrubText(recent||'none').text}`;
-    copyPlainText(prompt,'Screenshot prompt copied! Open Gemini, paste it, and attach your screenshot.');
+    copyPlainText(prompt,'Screenshot prompt copied! Open Gemini, attach your screenshot(s), and paste.');
     return;
   }
   const q=userQuestion?`\n\nMy question:\n${scrubText(userQuestion).text}`:'\n\nMy question: ';
-  prompt=`You are helping me with my personal budget in Canadian dollars. Use only the real numbers below—be direct, practical, and concise. Never ask for or repeat card/account numbers.\n\nBudget snapshot:\n${budgetContext()}${q}`;
+  prompt=`You are helping me with my personal budget in Canadian dollars. Use the numbers below (plus any screenshots I attach) to answer—be direct, practical, and concise. Never ask for or repeat card/account numbers.\n\n${GEMINI_SCHEMA}\n\nBudget snapshot:\n${budgetContext()}${q}`;
   copyPlainText(prompt,'Budget snapshot copied! Paste straight into your Gemini app.');
+}
+function openGeminiImport(){
+  openSheet('gemImportOverlay');
+  setTimeout(()=>{ const b=document.getElementById('homeGemBox'); if(b) b.focus(); },260);
+}
+function toggleChatImport(){
+  const w=document.getElementById('chatImportWrap'); if(!w) return;
+  w.hidden=!w.hidden;
+  if(!w.hidden){ const b=document.getElementById('chatGemBox'); if(b) setTimeout(()=>b.focus(),60); }
 }
 function copyChatForGemini(){
   const inp=document.getElementById('chatInput');
@@ -6959,32 +7022,145 @@ function clCat(name){
   const cats=categories().map(x=>x[0]); const n=String(name||'').trim().toLowerCase();
   return cats.find(c=>c.toLowerCase()===n)||cats.find(c=>c.toLowerCase().includes(n)&&n.length>2)||cats.find(c=>n.includes(c.toLowerCase()))||null;
 }
-function importGeminiEntries(boxId){
+function parseNum(v){
+  if(typeof v==='number') return isFinite(v)?v:NaN;
+  if(typeof v!=='string') return NaN;
+  const s=v.replace(/[$,\s]/g,'').replace(/−/g,'-');
+  const n=parseFloat(s);
+  return isFinite(n)?n:NaN;
+}
+function extractJsonBlock(raw){
+  const fenced=[...raw.matchAll(/```(?:json)?\s*([\s\S]*?)```/gi)].map(m=>m[1].trim()).reverse();
+  for(const block of fenced){ try{ return JSON.parse(block); }catch(e){} }
+  const firstObj=raw.indexOf('{'), lastObj=raw.lastIndexOf('}');
+  const firstArr=raw.indexOf('['), lastArr=raw.lastIndexOf(']');
+  const candidates=[];
+  if(firstObj>=0&&lastObj>firstObj) candidates.push(raw.slice(firstObj,lastObj+1));
+  if(firstArr>=0&&lastArr>firstArr) candidates.push(raw.slice(firstArr,lastArr+1));
+  candidates.sort((a,b)=>b.length-a.length);
+  for(const c of candidates){ try{ return JSON.parse(c); }catch(e){} }
+  throw new Error('no json');
+}
+function importGeminiEntries(boxId,fromChat,fromModal){
   const box=document.getElementById(boxId); if(!box) return;
-  let raw=(box.value||'').trim();
-  if(!raw){ toast('Paste the JSON block from Gemini first'); return; }
-  const m=raw.match(/\[[\s\S]*\]/);
-  if(m) raw=m[0];
-  let arr;
-  try{ arr=JSON.parse(raw); if(!Array.isArray(arr)) throw new Error('not array'); }
-  catch(e){ toast('Could not read JSON array. Copy just the [...] block from Gemini.'); return; }
-  const added=[];
-  arr.forEach(x=>{
-    const amt=Math.round(Math.abs(+x.amt||+x.amount||0)*100)/100;
-    if(!(amt>0)) return;
+  const raw=(box.value||'').trim();
+  if(!raw){ toast('Paste Gemini\u2019s reply or JSON block first'); return; }
+  let data;
+  try{ data=extractJsonBlock(raw); }
+  catch(e){ toast('Could not find a valid JSON block in what you pasted.'); return; }
+  const act=Array.isArray(data)?{addEntries:data}:(data&&typeof data==='object'?data:null);
+  if(!act){ toast('Nothing to apply'); return; }
+  const snap=JSON.stringify(S);
+  const done=[];
+  /* 1. add entries */
+  const toAdd=Array.isArray(act.addEntries)?act.addEntries:(Array.isArray(act.entries)?act.entries:[]);
+  let addN=0;
+  toAdd.forEach(x=>{
+    if(!x||typeof x!=='object') return;
+    const rawN=parseNum(x.amt!=null?x.amt:x.amount);
+    if(!isFinite(rawN)||Math.abs(rawN)<0.005) return;
+    const amt=Math.round(Math.abs(rawN)*100)/100;
     const cat=clCat(x.cat||x.category)||S.personalCats[S.personalCats.length-1]||'Other personal';
     const date=DATE_RE.test(x.date||'')?x.date:today();
-    const dir=x.dir==='in'||x.direction==='in'?'in':'out';
-    const note=scrubText(String(x.note||'').slice(0,80)).text;
+    const dir=(x.dir==='in'||x.direction==='in'||(x.dir==null&&x.direction==null&&rawN>0&&bucketOf(cat)==='Income'))?'in':'out';
+    const note=scrubText(String(x.note||x.merchant||x.description||'').slice(0,80)).text;
     if(S.log.some(e=>e.date===date&&e.cat===cat&&Math.abs(+e.amt-amt)<0.005&&(e.note||'')===note)) return;
-    added.push(logEntry({date,cat,amt,dir,note}));
+    logEntry({date,cat,amt,dir,note}); addN++;
   });
-  if(!added.length){ toast('No new entries found to add'); return; }
+  if(addN) done.push(`+${addN} entr${addN===1?'y':'ies'}`);
+  /* 2. remove entries */
+  let remN=0;
+  (Array.isArray(act.removeEntries)?act.removeEntries:[]).forEach(x=>{
+    const amt=Math.abs(parseNum(x.amt!=null?x.amt:x.amount));
+    const cat=clCat(x.cat||x.category);
+    for(let i=S.log.length-1;i>=0;i--){
+      const e=S.log[i];
+      if((!x.date||e.date===x.date)&&(!cat||e.cat===cat)&&Math.abs(+e.amt-amt)<0.005){ unlogEntry(e); remN++; break; }
+    }
+  });
+  if(remN) done.push(`-${remN} entr${remN===1?'y':'ies'}`);
+  /* 3. balances (applied AFTER log entries so bank numbers win) */
+  if(act.balances&&typeof act.balances==='object'){
+    const sv=parseNum(act.balances.savings), ch=parseNum(act.balances.chequing);
+    let bc=false;
+    if(isFinite(sv)){ S.savings=Math.round(sv*100)/100; bc=true; }
+    if(isFinite(ch)){ S.chequing=Math.round(ch*100)/100; bc=true; }
+    if(bc){ S.lastBal=today(); done.push('balances'); }
+  }
+  /* 4. credit card balance */
+  const cb=parseNum(act.cardBalance!=null?act.cardBalance:(act.card&&act.card.balance));
+  if(isFinite(cb)&&cb>=0){ S.card.balance=Math.round(cb*100)/100; S.card.updated=today(); done.push('card balance'); }
+  /* 5. usual or period allowance */
+  const ua=parseNum(act.usualAllowance);
+  if(isFinite(ua)&&ua>=0){ S.pay.allowance=Math.round(ua*100)/100; done.push('usual allowance'); }
+  if(act.allowance&&typeof act.allowance==='object'){
+    const d=DATE_RE.test(act.allowance.date||'')?act.allowance.date:today();
+    const p=periods().find(q=>d>=q.start&&d<=q.end);
+    const av=parseNum(act.allowance.amount!=null?act.allowance.amount:act.allowance.amt);
+    if(p&&isFinite(av)&&av>=0){ S.overrides=S.overrides||{}; S.overrides[p.start]=Math.round(av*100)/100; done.push('period allowance'); }
+  }
+  /* 6. category limits */
+  if(act.categoryLimits&&typeof act.categoryLimits==='object'){
+    const L=Object.assign({},limitDollars()); let lc=false;
+    Object.entries(act.categoryLimits).forEach(([k,v])=>{
+      const cat=clCat(k); if(!cat||!S.personalCats.includes(cat)) return;
+      const n=parseNum(v);
+      if(isFinite(n)&&n>0){ L[cat]=Math.round(n*100)/100; lc=true; }
+      else if(n===0||v===null){ delete L[cat]; lc=true; }
+    });
+    if(lc){ S.catLimits=L; S.limitUnit='$'; done.push('limits'); }
+  }
+  /* 7. one-offs */
+  let oN=0;
+  (Array.isArray(act.oneoffs)?act.oneoffs:[]).forEach(o=>{
+    if(!o||!o.name) return;
+    const n=String(o.name).toLowerCase().trim();
+    const cur=S.oneoffs.find(x=>x.name.toLowerCase()===n&&(!o.currentDate||x.date===o.currentDate));
+    const na=parseNum(o.newAmt!=null?o.newAmt:(o.amt!=null?o.amt:o.amount));
+    const nd=o.newDate||o.date;
+    if(cur){
+      if(isFinite(na)&&na>0) cur.amt=Math.round(na*100)/100;
+      if(DATE_RE.test(nd||'')) cur.date=nd;
+      oN++;
+    } else if(isFinite(na)&&na>0&&DATE_RE.test(nd||'')){
+      S.oneoffs.push({id:uid(),name:String(o.name),amt:Math.round(na*100)/100,date:nd,dir:o.dir==='in'?'in':'out'}); oN++;
+    }
+  });
+  if(oN) done.push(`${oN} one-off${oN===1?'':'s'}`);
+  /* 8. recurring bills */
+  let rN=0;
+  (Array.isArray(act.recurring)?act.recurring:[]).forEach(r=>{
+    if(!r||!r.name) return;
+    const na=parseNum(r.amt!=null?r.amt:r.amount);
+    const cur=S.recurring.find(x=>x.name.toLowerCase()===String(r.name).toLowerCase().trim());
+    if(cur){
+      if(isFinite(na)&&na>0) cur.amt=Math.round(na*100)/100;
+      if(+r.day>=1&&+r.day<=28) cur.day=+r.day;
+      if(r.from) cur.from=r.from;
+      if(r.to!==undefined) cur.to=r.to;
+      rN++;
+    } else if(isFinite(na)&&na>0&&r.from){
+      S.recurring.push({id:uid(),name:String(r.name),amt:Math.round(na*100)/100,day:+r.day||1,from:r.from,to:r.to||''}); rN++;
+    }
+  });
+  if(rN) done.push(`${rN} recurring`);
+  /* 9. reminders */
+  let kN=0;
+  (Array.isArray(act.reminders)?act.reminders:[]).forEach(k=>{
+    if(!k||!k.text||!DATE_RE.test(k.date||'')) return;
+    S.reminders.push({id:uid(),date:k.date,text:String(k.text),level:['high','med','good'].includes(k.level)?k.level:'med'}); kN++;
+  });
+  if(kN) done.push(`${kN} reminder${kN===1?'':'s'}`);
+  /* 10. rebuild card payoff plan */
+  if(act.rebuildCard!=null&&isFinite(parseNum(act.rebuildCard))){
+    buildFastCardPlan(parseNum(act.rebuildCard)); done.push('card plan');
+  }
+  if(!done.length){ toast('No new changes found in that JSON'); return; }
   box.value='';
+  if(fromModal) closeSheet('gemImportOverlay');
+  if(fromChat){ const w=document.getElementById('chatImportWrap'); if(w) w.hidden=true; pushChatBot(['Applied from Gemini: '+done.join(', ')+'. All totals, charts, and forecasts updated.']); renderChat(); }
   save(); logFeedback();
-  toastAction(`Imported ${added.length} entr${added.length===1?'y':'ies'} from Gemini`,'Undo',()=>{
-    added.forEach(e=>unlogEntry(e)); save(); toast('Imported entries removed');
-  });
+  toastAction('Applied: '+done.join(', '),'Undo',()=>{ S=JSON.parse(snap); save(); toast('Gemini updates undone'); });
 }
 
 function findBudgetItem(text){
@@ -8920,6 +9096,7 @@ async function reloadSchedule(){
 }
 async function clearLog(){if(await askConfirm('Delete every logged entry? Your settings stay.',{ok:'Delete all',danger:true})){S.log=[];save()}}
 function applyBackupObject(o){
+  if(o&&typeof o==='object'&&o.state&&Array.isArray(o.state.log)) o=o.state;
   if(typeof o!=='object'||o===null||!Array.isArray(o.log)) throw new Error('not a runway backup');
   const merged=Object.assign(JSON.parse(JSON.stringify(DEFAULT)),o);
   ['recurring','oneoffs','envelopes','reminders','personalCats','incomeCats','quick','log','cardPlan']
